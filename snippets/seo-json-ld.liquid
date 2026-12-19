@@ -1,0 +1,281 @@
+{%- comment -%}
+  Native Liquid JSON-LD Structured Data (SEO + GEO)
+  Emits Organization + WebSite (homepage), Product (PDPs),
+  BreadcrumbList (inner templates), and Article + metafield FAQPage (buying guides).
+{%- endcomment -%}
+{%- liquid
+  assign canonical_base = settings.canonical_domain | default: 'https://petssupplyusa.com' | remove_last: '/'
+  assign brand_name = settings.brand_name | default: 'Pet Supply USA'
+  assign support_email = settings.support_email | default: 'support@petssupplyusa.com'
+  assign accessibility_email = settings.accessibility_email | default: 'accessibility@petssupplyusa.com'
+  assign return_days = settings.return_window_days | default: 30
+  assign free_ship_min = settings.free_shipping_threshold | default: 49
+-%}
+
+{%- if template.name == 'index' -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": {{ canonical_base | append: '/#organization' | json }},
+      "name": {{ brand_name | json }},
+      "url": {{ canonical_base | json }},
+      "description": "Curated everyday dog and cat essentials from trusted brands including West Paw, Farm To Pet, and Jeffers with fast US shipping.",
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "contactType": "customer service",
+          "email": {{ support_email | json }},
+          "areaServed": "US",
+          "availableLanguage": "English"
+        },
+        {
+          "@type": "ContactPoint",
+          "contactType": "accessibility support",
+          "email": {{ accessibility_email | json }},
+          "areaServed": "US",
+          "availableLanguage": "English"
+        }
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": {{ canonical_base | append: '/#website' | json }},
+      "name": {{ brand_name | json }},
+      "url": {{ canonical_base | json }},
+      "publisher": {
+        "@id": {{ canonical_base | append: '/#organization' | json }}
+      },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": {{ canonical_base | append: '/search?q={search_term_string}' | json }}
+        },
+        "query-input": "required name=search_term_string"
+      }
+    }
+  ]
+}
+</script>
+{%- endif -%}
+
+{%- if template.name == 'product' and product != blank -%}
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign product_canonical = canonical_base | append: '/products/' | append: product.handle
+  assign availability_url = 'https://schema.org/OutOfStock'
+  if current_variant.available
+    assign availability_url = 'https://schema.org/InStock'
+  endif
+  assign variant_price_decimal = current_variant.price | divided_by: 100.0
+  assign ship_cost = '5.95'
+  if variant_price_decimal >= free_ship_min
+    assign ship_cost = '0.00'
+  endif
+  assign review_rating = product.metafields.reviews.rating.value
+  assign review_count = product.metafields.reviews.rating_count.value
+-%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "@id": {{ product_canonical | append: '#product' | json }},
+  "name": {{ product.title | json }},
+  "description": {{ product.description | strip_html | strip_newlines | truncate: 1000 | json }},
+  "url": {{ product_canonical | json }},
+  "sku": {{ current_variant.sku | default: product.handle | json }},
+  {%- if current_variant.barcode != blank -%}
+  "gtin": {{ current_variant.barcode | json }},
+  {%- endif -%}
+  "brand": {
+    "@type": "Brand",
+    "name": {{ product.vendor | default: brand_name | json }}
+  },
+  {%- if product.images.size > 0 -%}
+  "image": [
+    {%- for img in product.images -%}
+      {{ img | image_url: width: 1200 | prepend: 'https:' | json }}{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+  ],
+  {%- endif -%}
+  {%- if review_rating != blank and review_count != blank -%}
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": {{ review_rating.rating | default: review_rating | json }},
+    "bestRating": {{ review_rating.scale_max | default: 5 | json }},
+    "reviewCount": {{ review_count | plus: 0 | json }}
+  },
+  {%- endif -%}
+  "offers": {
+    "@type": "Offer",
+    "url": {{ product_canonical | json }},
+    "priceCurrency": "USD",
+    "price": {{ current_variant.price | money_without_currency | remove: ',' | json }},
+    "availability": {{ availability_url | json }},
+    "itemCondition": "https://schema.org/NewCondition",
+    "seller": {
+      "@type": "Organization",
+      "name": {{ brand_name | json }}
+    },
+    "hasMerchantReturnPolicy": {
+      "@type": "MerchantReturnPolicy",
+      "applicableCountry": "US",
+      "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+      "merchantReturnDays": {{ return_days | plus: 0 }},
+      "returnMethod": "https://schema.org/ReturnByMail",
+      "returnFees": "https://schema.org/FreeReturn"
+    },
+    "shippingDetails": {
+      "@type": "OfferShippingDetails",
+      "shippingRate": {
+        "@type": "MonetaryAmount",
+        "value": {{ ship_cost | json }},
+        "currency": "USD"
+      },
+      "shippingDestination": {
+        "@type": "DefinedRegion",
+        "addressCountry": "US"
+      },
+      "deliveryTime": {
+        "@type": "ShippingDeliveryTime",
+        "handlingTime": {
+          "@type": "QuantitativeValue",
+          "minValue": 1,
+          "maxValue": 2,
+          "unitCode": "DAY"
+        },
+        "transitTime": {
+          "@type": "QuantitativeValue",
+          "minValue": 2,
+          "maxValue": 5,
+          "unitCode": "DAY"
+        }
+      }
+    }
+  }
+}
+</script>
+{%- endif -%}
+
+{%- if template.name == 'article' and article != blank -%}
+{%- assign article_canonical = canonical_base | append: article.url -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "@id": {{ article_canonical | append: '#article' | json }},
+  "headline": {{ article.title | json }},
+  "description": {{ article.excerpt_or_content | strip_html | strip_newlines | truncate: 280 | json }},
+  {%- if article.image -%}
+  "image": {{ article.image | image_url: width: 1200 | prepend: 'https:' | json }},
+  {%- endif -%}
+  "datePublished": {{ article.published_at | date: '%Y-%m-%dT%H:%M:%S%z' | json }},
+  "dateModified": {{ article.updated_at | default: article.published_at | date: '%Y-%m-%dT%H:%M:%S%z' | json }},
+  "author": {
+    "@type": "Person",
+    "name": {{ article.author | default: 'Pet Supply USA Editorial Team' | json }}
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": {{ brand_name | json }},
+    "url": {{ canonical_base | json }}
+  },
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": {{ article_canonical | json }}
+  }
+}
+</script>
+{%- if article.metafields.guides.faq.value != blank -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {%- for faq_item in article.metafields.guides.faq.value -%}
+    {
+      "@type": "Question",
+      "name": {{ faq_item.question | json }},
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": {{ faq_item.answer | strip_html | json }}
+      }
+    }{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+  ]
+}
+</script>
+{%- endif -%}
+{%- endif -%}
+
+{%- if template.name == 'collection' or template.name == 'product' or template.name == 'article' or template.name == 'blog' or template.name == 'page' -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": {{ canonical_base | append: '/' | json }}
+    }
+    {%- if template.name == 'collection' and collection != blank -%}
+    ,{
+      "@type": "ListItem",
+      "position": 2,
+      "name": {{ collection.title | json }},
+      "item": {{ canonical_base | append: collection.url | json }}
+    }
+    {%- elsif template.name == 'product' and product != blank -%}
+    {%- assign prod_crumb_pos = 2 -%}
+    {%- if collection != blank -%}
+    ,{
+      "@type": "ListItem",
+      "position": 2,
+      "name": {{ collection.title | json }},
+      "item": {{ canonical_base | append: collection.url | json }}
+    }
+    {%- assign prod_crumb_pos = 3 -%}
+    {%- endif -%}
+    ,{
+      "@type": "ListItem",
+      "position": {{ prod_crumb_pos }},
+      "name": {{ product.title | json }},
+      "item": {{ canonical_base | append: '/products/' | append: product.handle | json }}
+    }
+    {%- elsif template.name == 'blog' and blog != blank -%}
+    ,{
+      "@type": "ListItem",
+      "position": 2,
+      "name": {{ blog.title | json }},
+      "item": {{ canonical_base | append: blog.url | json }}
+    }
+    {%- elsif template.name == 'article' and article != blank -%}
+    ,{
+      "@type": "ListItem",
+      "position": 2,
+      "name": {{ blog.title | default: 'Buying Guides' | json }},
+      "item": {{ canonical_base | append: blog.url | default: '/blogs/buying-guides' | json }}
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": {{ article.title | json }},
+      "item": {{ canonical_base | append: article.url | json }}
+    }
+    {%- elsif template.name == 'page' and page != blank -%}
+    ,{
+      "@type": "ListItem",
+      "position": 2,
+      "name": {{ page.title | json }},
+      "item": {{ canonical_base | append: page.url | json }}
+    }
+    {%- endif -%}
+  ]
+}
+</script>
+{%- endif -%}

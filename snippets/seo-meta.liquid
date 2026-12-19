@@ -1,0 +1,75 @@
+{%- comment -%}
+  Technical SEO Meta & Strict Canonical Hygiene
+  Resolves canonical URLs strictly to https://petssupplyusa.com,
+  forces /products/{{ product.handle }} on PDPs, and strips query noise
+  (?variant=, ?sort_by=, ?page=).
+{%- endcomment -%}
+{%- liquid
+  assign canonical_base = settings.canonical_domain | default: 'https://petssupplyusa.com' | remove_last: '/'
+  assign brand_name = settings.brand_name | default: 'Pet Supply USA'
+
+  if template.name == 'product' and product != blank
+    assign canonical_path = '/products/' | append: product.handle
+  elsif template.name == 'index'
+    assign canonical_path = '/'
+  else
+    assign raw_path = canonical_url | split: '.com' | last | split: '?' | first
+    if raw_path == blank
+      assign canonical_path = '/'
+    else
+      assign first_char = raw_path | slice: 0, 1
+      if first_char == '/'
+        assign canonical_path = raw_path
+      else
+        assign canonical_path = '/' | append: raw_path
+      endif
+    endif
+  endif
+
+  assign clean_canonical_url = canonical_base | append: canonical_path
+
+  capture seo_title_text
+    if template.name == 'index'
+      echo brand_name | append: ' — Trusted Dog & Cat Supplies, Fast US Shipping'
+    else
+      echo page_title
+      unless page_title contains brand_name
+        echo ' | ' | append: brand_name
+      endunless
+    endif
+  endcapture
+
+  assign seo_desc = page_description | default: 'Shop curated dog and cat essentials from trusted American brands including West Paw, Farm To Pet, and Jeffers. Fast US shipping and 30-day returns.'
+  assign og_type = 'website'
+  if template.name == 'product'
+    assign og_type = 'product'
+  elsif template.name == 'article'
+    assign og_type = 'article'
+  endif
+-%}
+
+<title>{{ seo_title_text | strip | escape }}</title>
+<meta name="description" content="{{ seo_desc | strip_html | strip_newlines | truncate: 160 | escape }}">
+<link rel="canonical" href="{{ clean_canonical_url }}">
+
+<meta property="og:site_name" content="{{ brand_name | escape }}">
+<meta property="og:url" content="{{ clean_canonical_url }}">
+<meta property="og:title" content="{{ seo_title_text | strip | escape }}">
+<meta property="og:type" content="{{ og_type }}">
+<meta property="og:description" content="{{ seo_desc | strip_html | strip_newlines | truncate: 200 | escape }}">
+
+{%- if template.name == 'product' and product.featured_media -%}
+  <meta property="og:image" content="https:{{ product.featured_media | image_url: width: 1200 }}">
+  <meta property="og:image:alt" content="{{ product.featured_media.alt | default: product.title | escape }}">
+  <meta property="og:price:amount" content="{{ product.selected_or_first_available_variant.price | money_without_currency | remove: ',' }}">
+  <meta property="og:price:currency" content="USD">
+{%- elsif template.name == 'article' and article.image -%}
+  <meta property="og:image" content="https:{{ article.image | image_url: width: 1200 }}">
+  <meta property="og:image:alt" content="{{ article.image.alt | default: article.title | escape }}">
+{%- elsif settings.social_share_image != blank -%}
+  <meta property="og:image" content="https:{{ settings.social_share_image | image_url: width: 1200 }}">
+{%- endif -%}
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ seo_title_text | strip | escape }}">
+<meta name="twitter:description" content="{{ seo_desc | strip_html | strip_newlines | truncate: 200 | escape }}">

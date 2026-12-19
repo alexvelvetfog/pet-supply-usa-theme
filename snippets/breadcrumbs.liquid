@@ -1,0 +1,53 @@
+{%- comment -%}
+  Semantic Visual Breadcrumbs aligned with BreadcrumbList JSON-LD
+{%- endcomment -%}
+{%- unless template.name == 'index' -%}
+<nav class="breadcrumbs" aria-label="{{ 'accessibility.breadcrumbs' | t }}">
+  <ol class="breadcrumbs__list">
+    <li class="breadcrumbs__item">
+      <a href="{{ routes.root_url }}" class="breadcrumbs__link">Home</a>
+    </li>
+    {%- if template.name == 'collection' and collection != blank -%}
+      <li class="breadcrumbs__item">
+        <span aria-current="page">{{ collection.title | escape }}</span>
+      </li>
+    {%- elsif template.name == 'product' and product != blank -%}
+      {%- if collection != blank -%}
+        <li class="breadcrumbs__item">
+          <a href="{{ collection.url }}" class="breadcrumbs__link">{{ collection.title | escape }}</a>
+        </li>
+      {%- endif -%}
+      <li class="breadcrumbs__item">
+        <span aria-current="page">{{ product.title | escape }}</span>
+      </li>
+    {%- elsif template.name == 'blog' and blog != blank -%}
+      <li class="breadcrumbs__item">
+        <span aria-current="page">{{ blog.title | escape }}</span>
+      </li>
+    {%- elsif template.name == 'article' and article != blank -%}
+      <li class="breadcrumbs__item">
+        <a href="{{ blog.url | default: '/blogs/buying-guides' }}" class="breadcrumbs__link">{{ blog.title | default: 'Buying Guides' | escape }}</a>
+      </li>
+      <li class="breadcrumbs__item">
+        <span aria-current="page">{{ article.title | escape }}</span>
+      </li>
+    {%- elsif template.name == 'page' and page != blank -%}
+      <li class="breadcrumbs__item">
+        <span aria-current="page">{{ page.title | escape }}</span>
+      </li>
+    {%- elsif template.name == 'search' -%}
+      <li class="breadcrumbs__item">
+        <span aria-current="page">Search</span>
+      </li>
+    {%- elsif template.name == 'cart' -%}
+      <li class="breadcrumbs__item">
+        <span aria-current="page">Cart</span>
+      </li>
+    {%- elsif template.name == 'list-collections' -%}
+      <li class="breadcrumbs__item">
+        <span aria-current="page">Collections</span>
+      </li>
+    {%- endif -%}
+  </ol>
+</nav>
+{%- endunless -%}

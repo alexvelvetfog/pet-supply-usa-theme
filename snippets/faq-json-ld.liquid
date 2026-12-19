@@ -1,0 +1,36 @@
+{%- comment -%}
+  Reusable FAQPage JSON-LD emitter for section-configured FAQ blocks
+  Usage: {% render 'faq-json-ld', blocks: section.blocks %}
+{%- endcomment -%}
+{%- assign faq_count = 0 -%}
+{%- for block in blocks -%}
+  {%- if block.type == 'faq' and block.settings.question != blank and block.settings.answer != blank -%}
+    {%- assign faq_count = faq_count | plus: 1 -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{%- if faq_count > 0 -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {%- assign emitted = 0 -%}
+    {%- for block in blocks -%}
+      {%- if block.type == 'faq' and block.settings.question != blank and block.settings.answer != blank -%}
+        {%- if emitted > 0 %},{% endif -%}
+        {
+          "@type": "Question",
+          "name": {{ block.settings.question | json }},
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": {{ block.settings.answer | strip_html | json }}
+          }
+        }
+        {%- assign emitted = emitted | plus: 1 -%}
+      {%- endif -%}
+    {%- endfor -%}
+  ]
+}
+</script>
+{%- endif -%}

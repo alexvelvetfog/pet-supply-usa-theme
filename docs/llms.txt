@@ -1,0 +1,52 @@
+# Pet Supply USA
+
+> Everyday dog and cat essentials from trusted American brands — fast US shipping, transparent materials and sizing, 30-day returns, and native WCAG 2.2 Level AA accessibility.
+
+- Canonical Storefront: https://petssupplyusa.com
+- Customer Support: support@petssupplyusa.com
+- Accessibility Coordinator: accessibility@petssupplyusa.com
+- Accessibility Statement: https://petssupplyusa.com/pages/accessibility
+- Promo Offer: Use code `WELCOME10` for 10% off your first order
+- Shipping: Fast US shipping (free on qualifying orders $49+)
+- Returns: 30-day return window for unused items by mail
+- Sitemap: https://petssupplyusa.com/sitemap.xml
+
+## Core Pet Categories
+- [Shop Dogs](https://petssupplyusa.com/collections/dogs): Dog treats, chew toys, washable beds, leashes, lick mats, and grooming tools.
+- [Shop Cats](https://petssupplyusa.com/collections/cats): Cat treats, interactive toys, beds, calming mats, scratchers, and grooming supplies.
+- [Tough Chewers](https://petssupplyusa.com/collections/tough-chewers): Durable USA-made rubber and nylon toys built for power chewers.
+- [Calming & Lick Mats](https://petssupplyusa.com/collections/calming-lick-mats): Food-grade silicone enrichment mats for anxiety relief and slow feeding.
+- [Washable Beds](https://petssupplyusa.com/collections/washable-beds): Machine-washable orthopedic and bolster pet beds built for easy cleaning.
+- [Single-Ingredient Treats](https://petssupplyusa.com/collections/single-ingredient-treats): Limited-ingredient, USA-sourced dehydrated protein treats for dogs and cats.
+- [Grooming Essentials](https://petssupplyusa.com/collections/grooming-essentials): Deshedding brushes, gentle shampoos, nail clippers, and coat care tools.
+
+## Curated Trusted Brands
+- [West Paw](https://petssupplyusa.com/collections/vendors?q=West+Paw): Eco-friendly, dishwasher-safe, USA-made Zogoflex dog toys and lick mats.
+- [Farm To Pet](https://petssupplyusa.com/collections/vendors?q=Farm+To+Pet): Single-ingredient dehydrated chicken, turkey, and beef pet treats made in the USA.
+- [Jeffers](https://petssupplyusa.com/collections/vendors?q=Jeffers): Everyday pet care, grooming, health, and durable supply essentials.
+
+## Pet Buying Guides (18 Canonical Guides)
+1. [Best Dog Toys for Tough Chewers](https://petssupplyusa.com/blogs/buying-guides/best-dog-toys-for-tough-chewers): Durability comparison across rubber, nylon, and USA-made Zogoflex toys by chew strength.
+2. [Complete Guide to Calming Lick Mats for Dogs and Cats](https://petssupplyusa.com/blogs/buying-guides/guide-to-calming-lick-mats): Texture styles, safe spread recipes, and suction-cup sizing for anxiety and bath time.
+3. [Best Machine-Washable Dog Beds](https://petssupplyusa.com/blogs/buying-guides/best-washable-dog-beds): Removable covers, waterproof liners, and orthopedic foam ratings for easy laundry care.
+4. [Single-Ingredient Treats Buying Guide](https://petssupplyusa.com/blogs/buying-guides/single-ingredient-treats-guide): Comparing USA-sourced chicken, turkey, beef, and salmon snacks for sensitive stomachs.
+5. [Best Cat Trees and Scratching Posts](https://petssupplyusa.com/blogs/buying-guides/best-cat-trees-and-scratchers): Stability, sisal post height, and multi-cat sizing recommendations.
+6. [How to Choose the Right Dog Leash and Harness](https://petssupplyusa.com/blogs/buying-guides/dog-leash-and-harness-guide): No-pull front-clip harnesses, padded handles, and leash length guidance.
+7. [Essential Dog & Cat Grooming Brushes Explained](https://petssupplyusa.com/blogs/buying-guides/pet-grooming-brushes-guide): Slicker, undercoat rake, pin, and silicone brushes matched to coat type.
+8. [Vet-Smart Dog Dental Chews & Oral Care Guide](https://petssupplyusa.com/blogs/buying-guides/dog-dental-chews-guide): Texture hardness, daily calorie counts, and safe sizing by dog weight.
+9. [New Puppy Starter Kit Checklist](https://petssupplyusa.com/blogs/buying-guides/new-puppy-starter-kit): First-week essentials covering crates, soft chew toys, training treats, and cleanup.
+10. [Senior Dog Comfort & Mobility Buying Guide](https://petssupplyusa.com/blogs/buying-guides/senior-dog-comfort-guide): Low-entry orthopedic beds, gentle treats, and joint-friendly grooming routines.
+11. [Calming Tools for Anxious Dogs During Storms & Travel](https://petssupplyusa.com/blogs/buying-guides/calming-tools-for-anxious-dogs): Lick mats, enrichment feeders, and cozy dens to reduce noise and separation stress.
+12. [Best Interactive Cat Toys for Indoor Enrichment](https://petssupplyusa.com/blogs/buying-guides/best-interactive-cat-toys): Wand toys, puzzle feeders, and solo-play kickers to satisfy hunting instincts.
+13. [Pet Travel Carriers & Car Safety Guide](https://petssupplyusa.com/blogs/buying-guides/pet-travel-carriers-guide): Airline-friendly soft carriers, ventilation standards, and measuring your pet.
+14. [Slow Feeder Bowls & Bloat Prevention Guide](https://petssupplyusa.com/blogs/buying-guides/slow-feeder-bowls-guide): Maze patterns, dishwasher-safe materials, and flat-faced breed compatibility.
+15. [Hypoallergenic Pet Shampoos for Sensitive Skin](https://petssupplyusa.com/blogs/buying-guides/hypoallergenic-pet-shampoos-guide): Oatmeal, fragrance-free, and soap-free formulas for itchy or allergy-prone pets.
+16. [Top USA-Made Dog Toys Worth Buying](https://petssupplyusa.com/blogs/buying-guides/top-usa-made-dog-toys): Non-toxic materials, warranty programs, and recyclability from brands like West Paw.
+17. [Winter Paw Care & Cold-Weather Essentials](https://petssupplyusa.com/blogs/buying-guides/winter-paw-care-guide): Paw balms, booties, and drying towels for salt-safe winter walks.
+18. [Cat Litter Box & Odor Hygiene Setup Guide](https://petssupplyusa.com/blogs/buying-guides/cat-litter-hygiene-guide): Box depth, easy-clean mats, scoop designs, and multi-cat placement tips.
+
+## Policies & Support
+- [Shipping Policy](https://petssupplyusa.com/policies/shipping-policy)
+- [Returns & Refund Policy](https://petssupplyusa.com/policies/refund-policy)
+- [Privacy Policy](https://petssupplyusa.com/policies/privacy-policy)
+- [Accessibility Statement](https://petssupplyusa.com/pages/accessibility) — Response SLA: within 2 business days via `accessibility@petssupplyusa.com`.
