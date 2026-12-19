@@ -1,0 +1,16 @@
+<section class="section-pad" aria-labelledby="PageHeading">
+  <div class="container">
+    {% render 'breadcrumbs' %}
+    <div class="card-surface prose">
+      <h1 id="PageHeading">{{ page.title | escape }}</h1>
+      {{ page.content }}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Default Page",
+  "settings": []
+}
+{% endschema %}

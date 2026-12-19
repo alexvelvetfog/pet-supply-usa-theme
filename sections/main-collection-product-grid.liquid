@@ -1,0 +1,96 @@
+<section class="section-pad" style="padding-top: 0.75rem;" aria-label="{{ collection.title | escape }} products">
+  <div class="container">
+    {%- paginate collection.products by section.settings.products_per_page -%}
+      <div class="collection-toolbar">
+        <p class="mb-0" role="status">
+          <strong>{{ 'sections.collection_template.product_count' | t: count: collection.products_count }}</strong>
+        </p>
+
+        <form method="get" action="{{ collection.url }}" class="collection-sort">
+          <label for="CollectionSortBy" class="form-label mb-0">{{ 'sections.collection_template.sort_by_label' | t }}</label>
+          <select id="CollectionSortBy" name="sort_by" class="select-input">
+            {%- assign sort_by = collection.sort_by | default: collection.default_sort_by -%}
+            {%- for option in collection.sort_options -%}
+              <option value="{{ option.value | escape }}"{% if option.value == sort_by %} selected="selected"{% endif %}>
+                {{ option.name | escape }}
+              </option>
+            {%- endfor -%}
+          </select>
+          <button type="submit" class="btn btn--secondary">Apply</button>
+        </form>
+      </div>
+
+      {%- if collection.products.size > 0 -%}
+        <ul class="product-grid">
+          {%- for product in collection.products -%}
+            <li>
+              {% render 'card-product', card_product: product, show_quick_add: section.settings.show_quick_add %}
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- else -%}
+        <div class="card-surface">
+          <p class="mb-0">{{ 'sections.collection_template.empty' | t }}</p>
+          <p class="mt-2 mb-0"><a href="/collections/all" class="btn btn--primary">Browse All Products</a></p>
+        </div>
+      {%- endif -%}
+
+      {%- if paginate.pages > 1 -%}
+        <nav class="pagination" aria-label="{{ 'general.pagination.label' | t }}">
+          <ul class="pagination__list">
+            {%- if paginate.previous -%}
+              <li>
+                <a href="{{ paginate.previous.url }}" class="pagination__link" rel="prev">
+                  &larr; {{ 'general.pagination.previous' | t }}
+                </a>
+              </li>
+            {%- endif -%}
+            {%- for part in paginate.parts -%}
+              <li>
+                {%- if part.is_link -%}
+                  <a href="{{ part.url }}" class="pagination__link" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">
+                    {{ part.title }}
+                  </a>
+                {%- elsif part.title == paginate.current_page -%}
+                  <span class="pagination__link" aria-current="page">{{ part.title }}</span>
+                {%- else -%}
+                  <span class="pagination__link" aria-hidden="true">{{ part.title }}</span>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+            {%- if paginate.next -%}
+              <li>
+                <a href="{{ paginate.next.url }}" class="pagination__link" rel="next">
+                  {{ 'general.pagination.next' | t }} &rarr;
+                </a>
+              </li>
+            {%- endif -%}
+          </ul>
+        </nav>
+      {%- endif -%}
+    {%- endpaginate -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Collection Product Grid",
+  "settings": [
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "label": "Products per page",
+      "min": 8,
+      "max": 36,
+      "step": 4,
+      "default": 16
+    },
+    {
+      "type": "checkbox",
+      "id": "show_quick_add",
+      "label": "Show Quick Add button",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

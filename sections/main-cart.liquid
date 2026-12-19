@@ -1,0 +1,70 @@
+<section class="section-pad" aria-labelledby="CartPageHeading">
+  <div class="container">
+    {% render 'breadcrumbs' %}
+    <h1 id="CartPageHeading">{{ 'sections.cart.title' | t }}</h1>
+
+    {%- if cart.item_count > 0 -%}
+      <form action="{{ routes.cart_url }}" method="post" novalidate class="card-surface">
+        {%- for item in cart.items -%}
+          <div class="cart-item" style="grid-template-columns: 88px minmax(0, 1fr);">
+            {%- if item.image -%}
+              <img
+                src="{{ item.image | image_url: width: 176 }}"
+                alt="{{ item.image.alt | default: item.product.title | escape }}"
+                class="cart-item__img"
+                style="width: 88px; height: 88px;"
+                width="88"
+                height="88"
+              >
+            {%- endif -%}
+            <div>
+              <a href="/products/{{ item.product.handle }}" class="cart-item__title">{{ item.product.title | escape }}</a>
+              {%- unless item.product.has_only_default_variant -%}
+                <p class="text-muted mb-0">{{ item.variant.title | escape }}</p>
+              {%- endunless -%}
+              <p class="mb-1"><strong>{{ item.final_line_price | money }}</strong></p>
+              <div class="cart-item__controls">
+                <div>
+                  <label for="updates_{{ item.key }}" class="visually-hidden">Quantity for {{ item.product.title | escape }}</label>
+                  <input
+                    id="updates_{{ item.key }}"
+                    type="number"
+                    name="updates[]"
+                    value="{{ item.quantity }}"
+                    min="0"
+                    class="form-input"
+                    style="width: 5rem;"
+                  >
+                </div>
+                <a href="{{ routes.cart_change_url }}?line={{ forloop.index }}&amp;quantity=0" class="btn btn--secondary">
+                  Remove
+                </a>
+              </div>
+            </div>
+          </div>
+        {%- endfor -%}
+
+        <div class="mt-3">
+          <p class="pdp-price mb-1">{{ 'sections.cart.subtotal' | t }}: {{ cart.total_price | money }}</p>
+          <p class="text-muted">{{ 'sections.cart.shipping_at_checkout' | t }}</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+            <button type="submit" name="update" class="btn btn--secondary">Update Cart</button>
+            <button type="submit" name="checkout" class="btn btn--cta">{{ 'sections.cart.checkout' | t }}</button>
+          </div>
+        </div>
+      </form>
+    {%- else -%}
+      <div class="card-surface">
+        <p>{{ 'sections.cart.empty' | t }}</p>
+        <a href="/collections/all" class="btn btn--primary">{{ 'general.continue_shopping' | t }}</a>
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Cart Page",
+  "settings": []
+}
+{% endschema %}

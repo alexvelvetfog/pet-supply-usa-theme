@@ -1,0 +1,23 @@
+<section class="section-pad" aria-labelledby="CollectionsHeading">
+  <div class="container">
+    {% render 'breadcrumbs' %}
+    <h1 id="CollectionsHeading">All Collections</h1>
+    <ul class="need-grid">
+      {%- for collection in collections -%}
+        <li>
+          <a href="{{ collection.url }}" class="need-card">
+            <span class="need-card__title">{{ collection.title | escape }}</span>
+            <span class="need-card__desc">{{ collection.all_products_count }} item(s)</span>
+          </a>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Collections List",
+  "settings": []
+}
+{% endschema %}

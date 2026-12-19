@@ -1,0 +1,99 @@
+{%- comment -%}
+  High-Scannability 1:1 Pure-White Product Card
+  - ALWAYS links directly to canonical /products/{{ card_product.handle }}
+    (NEVER /collections/*/products/* to avoid duplicate URL crawl waste).
+  - Explicit width/height attributes for CLS < 0.05.
+  - Alt-text fallback guard on informative product imagery.
+  Usage: {% render 'card-product', card_product: product, show_quick_add: true %}
+{%- endcomment -%}
+{%- if card_product and card_product != blank -%}
+  {%- liquid
+    assign product_href = '/products/' | append: card_product.handle
+    assign first_variant = card_product.selected_or_first_available_variant
+    assign is_usa = false
+    for tag in card_product.tags
+      assign tag_down = tag | downcase
+      if tag_down contains 'usa' or tag_down == 'made in usa' or tag_down == 'usa sourced'
+        assign is_usa = true
+        break
+      endif
+    endfor
+  -%}
+  <article class="product-card">
+    <a href="{{ product_href }}" class="product-card__media" tabindex="-1" aria-hidden="true">
+      {%- if card_product.featured_media -%}
+        <img
+          src="{{ card_product.featured_media | image_url: width: 600 }}"
+          alt="{{ card_product.featured_media.alt | default: card_product.title | escape }}"
+          class="product-card__img"
+          width="600"
+          height="600"
+          loading="lazy"
+          decoding="async"
+        >
+      {%- else -%}
+        <div class="product-card__placeholder">
+          <span>{{ card_product.title | escape }}</span>
+        </div>
+      {%- endif -%}
+
+      <div class="product-card__badges">
+        {%- if card_product.available -%}
+          <span class="badge badge--verified">{{ 'products.product.in_stock' | t }}</span>
+        {%- else -%}
+          <span class="badge badge--soldout">{{ 'products.product.sold_out' | t }}</span>
+        {%- endif -%}
+        {%- if is_usa -%}
+          <span class="badge badge--navy">{{ 'products.product.usa_sourced' | t }}</span>
+        {%- endif -%}
+      </div>
+    </a>
+
+    <div class="product-card__body">
+      {%- if card_product.vendor != blank -%}
+        <span class="product-card__vendor">{{ card_product.vendor | escape }}</span>
+      {%- endif -%}
+
+      <h3 class="product-card__title">
+        <a href="{{ product_href }}">{{ card_product.title | escape }}</a>
+      </h3>
+
+      <div class="product-card__price">
+        {%- if card_product.price_varies -%}
+          <span class="visually-hidden">{{ 'products.product.price.regular_price' | t }}:</span>
+          <span>{{ 'products.product.price.from_price_html' | t: price: card_product.price_min | money }}</span>
+        {%- else -%}
+          <span class="visually-hidden">{{ 'products.product.price.regular_price' | t }}:</span>
+          <span>{{ card_product.price | money }}</span>
+          {%- if card_product.compare_at_price > card_product.price -%}
+            <span class="visually-hidden">Was</span>
+            <span class="product-card__compare">{{ card_product.compare_at_price | money }}</span>
+          {%- endif -%}
+        {%- endif -%}
+      </div>
+
+      {%- if show_quick_add -%}
+        <div class="product-card__actions">
+          {%- if card_product.available and card_product.has_only_default_variant -%}
+            <button
+              type="button"
+              class="btn btn--cta btn--full"
+              data-quick-add="{{ first_variant.id }}"
+              data-product-title="{{ card_product.title | escape }}"
+            >
+              {{ 'products.product.quick_add' | t }}
+            </button>
+          {%- elsif card_product.available -%}
+            <a href="{{ product_href }}" class="btn btn--primary btn--full">
+              Choose Options
+            </a>
+          {%- else -%}
+            <a href="{{ product_href }}" class="btn btn--secondary btn--full">
+              View Details
+            </a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+  </article>
+{%- endif -%}

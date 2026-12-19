@@ -1,0 +1,75 @@
+{%- assign target_collection = section.settings.collection -%}
+<section class="section-pad" aria-labelledby="FeaturedCollection-{{ section.id }}">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="FeaturedCollection-{{ section.id }}" class="mb-0">
+          {{ section.settings.heading | default: 'Customer Favorites' | escape }}
+        </h2>
+        {%- if section.settings.subheading != blank -%}
+          <p class="mb-0">{{ section.settings.subheading | escape }}</p>
+        {%- endif -%}
+      </div>
+      {%- if target_collection != blank -%}
+        <a href="{{ target_collection.url }}" class="section-header__link">
+          Shop All {{ target_collection.title | escape }}
+        </a>
+      {%- else -%}
+        <a href="/collections/all" class="section-header__link">Shop All Products</a>
+      {%- endif -%}
+    </div>
+
+    {%- if target_collection != blank and target_collection.products.size > 0 -%}
+      <ul class="product-grid">
+        {%- for product in target_collection.products limit: section.settings.products_to_show -%}
+          <li>
+            {% render 'card-product', card_product: product, show_quick_add: true %}
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- else -%}
+      <div class="card-surface">
+        <p class="mb-0">Select a collection in the Theme Editor to showcase curated dog and cat favorites here.</p>
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Featured Collection",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Bestsellers Pet Parents Love"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "In-stock essentials from West Paw, Farm To Pet, and Jeffers."
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Collection"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "label": "Products to show",
+      "min": 4,
+      "max": 12,
+      "step": 2,
+      "default": 4
+    }
+  ],
+  "presets": [
+    {
+      "name": "Featured Collection"
+    }
+  ]
+}
+{% endschema %}

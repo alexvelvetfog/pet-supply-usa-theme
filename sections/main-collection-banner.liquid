@@ -1,0 +1,16 @@
+<section class="section-pad" style="padding-bottom: 1rem;" aria-labelledby="CollectionHeading">
+  <div class="container">
+    {% render 'breadcrumbs' %}
+    <h1 id="CollectionHeading">{{ collection.title | escape }}</h1>
+    {%- if collection.description != blank -%}
+      <div class="prose">{{ collection.description }}</div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Collection Banner",
+  "settings": []
+}
+{% endschema %}

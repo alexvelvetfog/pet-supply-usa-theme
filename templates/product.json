@@ -1,0 +1,20 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "settings": {}
+    },
+    "recommended": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "Pair It With These Favorites",
+        "subheading": "Complete your pet's routine with trusted everyday staples.",
+        "products_to_show": 4
+      }
+    }
+  },
+  "order": [
+    "main",
+    "recommended"
+  ]
+}

@@ -1,0 +1,19 @@
+<section class="section-pad" aria-labelledby="NotFoundHeading">
+  <div class="container">
+    <div class="card-surface prose">
+      <h1 id="NotFoundHeading">Page Not Found (404)</h1>
+      <p>Sorry — we couldn't find that page. Try searching for a product or jump straight to one of our popular collections.</p>
+      <p>
+        <a href="{{ routes.root_url }}" class="btn btn--cta">Return Home</a>
+        <a href="/collections/all" class="btn btn--secondary">Shop All Products</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "404 Not Found",
+  "settings": []
+}
+{% endschema %}

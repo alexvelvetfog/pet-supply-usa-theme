@@ -1,0 +1,53 @@
+<section class="section-pad" aria-labelledby="BlogHeading">
+  <div class="container">
+    {% render 'breadcrumbs' %}
+    <h1 id="BlogHeading">{{ blog.title | default: 'Pet Buying Guides' | escape }}</h1>
+    <p class="prose">Straightforward, side-by-side comparisons and care advice to help you pick the right toys, treats, beds, and grooming essentials.</p>
+
+    {%- paginate blog.articles by 12 -%}
+      <ul class="product-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));">
+        {%- for article in blog.articles -%}
+          <li>
+            <article class="product-card" style="padding: 1.25rem;">
+              <p class="mb-1"><span class="badge badge--verified">Buying Guide</span></p>
+              <h2 class="product-card__title" style="font-size: 1.1875rem;">
+                <a href="{{ article.url }}">{{ article.title | escape }}</a>
+              </h2>
+              <p class="mt-1 mb-2">{{ article.excerpt_or_content | strip_html | truncatewords: 24 }}</p>
+              <a href="{{ article.url }}" class="btn btn--secondary" style="margin-top: auto;">Read Guide</a>
+            </article>
+          </li>
+        {%- endfor -%}
+      </ul>
+
+      {%- if paginate.pages > 1 -%}
+        <nav class="pagination" aria-label="{{ 'general.pagination.label' | t }}">
+          <ul class="pagination__list">
+            {%- if paginate.previous -%}
+              <li><a href="{{ paginate.previous.url }}" class="pagination__link" rel="prev">&larr; {{ 'general.pagination.previous' | t }}</a></li>
+            {%- endif -%}
+            {%- for part in paginate.parts -%}
+              <li>
+                {%- if part.is_link -%}
+                  <a href="{{ part.url }}" class="pagination__link">{{ part.title }}</a>
+                {%- else -%}
+                  <span class="pagination__link" aria-current="page">{{ part.title }}</span>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+            {%- if paginate.next -%}
+              <li><a href="{{ paginate.next.url }}" class="pagination__link" rel="next">{{ 'general.pagination.next' | t }} &rarr;</a></li>
+            {%- endif -%}
+          </ul>
+        </nav>
+      {%- endif -%}
+    {%- endpaginate -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Blog / Buying Guides Index",
+  "settings": []
+}
+{% endschema %}

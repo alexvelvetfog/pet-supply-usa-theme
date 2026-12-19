@@ -1,0 +1,99 @@
+<section class="hero-pathway section-pad" aria-labelledby="HeroHeading" data-pet-pathway>
+  <div class="container">
+    <div class="hero-pathway__header">
+      <p class="hero-pathway__eyebrow">
+        <span class="badge badge--verified">USA Sourced Favorites</span>
+        <span>Fast US Shipping &middot; 30-Day Returns</span>
+      </p>
+      <h1 id="HeroHeading">{{ section.settings.heading | default: 'Everyday Trust & Value for Dogs and Cats' | escape }}</h1>
+      <p class="hero-pathway__lead">
+        {{ section.settings.subheading | default: 'Curated, vet-smart essentials from West Paw, Farm To Pet, and Jeffers — clearly labeled for chew strength, materials, and easy washability.' | escape }}
+      </p>
+
+      <div class="pet-toggle" role="group" aria-label="Filter shopping pathway by pet type">
+        <button type="button" class="pet-toggle__btn" data-pet-toggle="all" aria-pressed="true">All Pets</button>
+        <button type="button" class="pet-toggle__btn" data-pet-toggle="dog" aria-pressed="false">Shop Dog</button>
+        <button type="button" class="pet-toggle__btn" data-pet-toggle="cat" aria-pressed="false">Shop Cat</button>
+      </div>
+    </div>
+
+    <div class="pathway-grid">
+      <article class="pathway-card" data-pet-card="dog" aria-labelledby="DogPathwayHeading">
+        <div class="pathway-card__title">
+          <h2 id="DogPathwayHeading" class="mb-0">Shop Dog</h2>
+          <span class="badge badge--navy">6 Essentials</span>
+        </div>
+        <p class="mb-0">Durable toys, single-ingredient snacks, washable orthopedic beds, and calming enrichment built for real dog life.</p>
+        <ul class="pathway-links">
+          <li><a href="{{ section.settings.dog_treats_url | default: '/collections/dog-treats' }}">Treats</a></li>
+          <li><a href="{{ section.settings.dog_toys_url | default: '/collections/dog-toys' }}">Toys</a></li>
+          <li><a href="{{ section.settings.dog_beds_url | default: '/collections/washable-beds' }}">Beds</a></li>
+          <li><a href="{{ section.settings.dog_leashes_url | default: '/collections/dog-leashes' }}">Leashes</a></li>
+          <li><a href="{{ section.settings.dog_lick_mats_url | default: '/collections/calming-lick-mats' }}">Lick Mats</a></li>
+          <li><a href="{{ section.settings.dog_grooming_url | default: '/collections/grooming-essentials' }}">Grooming</a></li>
+        </ul>
+        <a href="{{ section.settings.dog_all_url | default: '/collections/dogs' }}" class="btn btn--cta">
+          Shop All Dog Supplies
+        </a>
+      </article>
+
+      <article class="pathway-card" data-pet-card="cat" aria-labelledby="CatPathwayHeading">
+        <div class="pathway-card__title">
+          <h2 id="CatPathwayHeading" class="mb-0">Shop Cat</h2>
+          <span class="badge badge--navy">6 Essentials</span>
+        </div>
+        <p class="mb-0">High-protein dehydrated treats, interactive enrichment toys, cozy washable beds, and gentle coat care for indoor cats.</p>
+        <ul class="pathway-links">
+          <li><a href="{{ section.settings.cat_treats_url | default: '/collections/cat-treats' }}">Treats</a></li>
+          <li><a href="{{ section.settings.cat_toys_url | default: '/collections/cat-toys' }}">Toys</a></li>
+          <li><a href="{{ section.settings.cat_beds_url | default: '/collections/cat-beds' }}">Beds</a></li>
+          <li><a href="{{ section.settings.cat_leashes_url | default: '/collections/cat-harnesses' }}">Leashes</a></li>
+          <li><a href="{{ section.settings.cat_lick_mats_url | default: '/collections/calming-lick-mats' }}">Lick Mats</a></li>
+          <li><a href="{{ section.settings.cat_grooming_url | default: '/collections/grooming-essentials' }}">Grooming</a></li>
+        </ul>
+        <a href="{{ section.settings.cat_all_url | default: '/collections/cats' }}" class="btn btn--primary">
+          Shop All Cat Supplies
+        </a>
+      </article>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Hero + Shop by Pet",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Main H1 Heading",
+      "default": "Everyday Trust & Value for Dogs and Cats"
+    },
+    {
+      "type": "textarea",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "Curated, vet-smart essentials from West Paw, Farm To Pet, and Jeffers — clearly labeled for chew strength, materials, and easy washability."
+    },
+    { "type": "url", "id": "dog_all_url", "label": "All Dog URL" },
+    { "type": "url", "id": "dog_treats_url", "label": "Dog Treats URL" },
+    { "type": "url", "id": "dog_toys_url", "label": "Dog Toys URL" },
+    { "type": "url", "id": "dog_beds_url", "label": "Dog Beds URL" },
+    { "type": "url", "id": "dog_leashes_url", "label": "Dog Leashes URL" },
+    { "type": "url", "id": "dog_lick_mats_url", "label": "Dog Lick Mats URL" },
+    { "type": "url", "id": "dog_grooming_url", "label": "Dog Grooming URL" },
+    { "type": "url", "id": "cat_all_url", "label": "All Cat URL" },
+    { "type": "url", "id": "cat_treats_url", "label": "Cat Treats URL" },
+    { "type": "url", "id": "cat_toys_url", "label": "Cat Toys URL" },
+    { "type": "url", "id": "cat_beds_url", "label": "Cat Beds URL" },
+    { "type": "url", "id": "cat_leashes_url", "label": "Cat Leashes / Harnesses URL" },
+    { "type": "url", "id": "cat_lick_mats_url", "label": "Cat Lick Mats URL" },
+    { "type": "url", "id": "cat_grooming_url", "label": "Cat Grooming URL" }
+  ],
+  "presets": [
+    {
+      "name": "Hero + Shop by Pet"
+    }
+  ]
+}
+{% endschema %}

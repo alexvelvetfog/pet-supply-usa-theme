@@ -1,0 +1,77 @@
+<section class="section-pad" aria-labelledby="GuideEmbedHeading-{{ section.id }}">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="GuideEmbedHeading-{{ section.id }}" class="mb-0">
+          {{ section.settings.heading | default: 'Shop Featured Picks from This Guide' | escape }}
+        </h2>
+        <p class="mb-0">{{ section.settings.subheading | default: 'Direct canonical product links with in-stock availability and fast US shipping.' | escape }}</p>
+      </div>
+      <a href="/blogs/buying-guides" class="section-header__link">All 18 Buying Guides</a>
+    </div>
+
+    {%- assign guide_products = article.metafields.guides.featured_products.value -%}
+    <ul class="product-grid">
+      {%- if guide_products != blank -%}
+        {%- for prod in guide_products limit: 4 -%}
+          <li>
+            {% render 'card-product', card_product: prod, show_quick_add: true %}
+          </li>
+        {%- endfor -%}
+      {%- elsif section.blocks.size > 0 -%}
+        {%- for block in section.blocks -%}
+          {%- if block.settings.product != blank -%}
+            <li {{ block.shopify_attributes }}>
+              {% render 'card-product', card_product: block.settings.product, show_quick_add: true %}
+            </li>
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
+    </ul>
+
+    {%- if guide_products == blank and section.blocks.size == 0 -%}
+      <div class="card-surface mt-2">
+        <p class="mb-0">Assign <code>article.metafields.guides.featured_products</code> or add Product blocks in the Theme Editor to display shoppable cards inline.</p>
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Guide Shoppable Products",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Shop Featured Picks from This Guide"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "Direct product links with clear sizing, materials, and fast US shipping."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "product",
+      "name": "Featured Product",
+      "settings": [
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 8,
+  "presets": [
+    {
+      "name": "Guide Shoppable Products"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,147 @@
+{%- liquid
+  assign quick_verdict = article.metafields.guides.quick_verdict.value | default: section.settings.default_quick_verdict
+  assign table_caption = section.settings.table_caption | default: 'Quick Product Comparison'
+-%}
+
+<article class="section-pad" aria-labelledby="ArticleHeading-{{ section.id }}">
+  <div class="container article-shell">
+    {% render 'breadcrumbs' %}
+
+    <header>
+      <p class="mb-1">
+        <span class="badge badge--verified">Pet Buying Guide</span>
+      </p>
+      <h1 id="ArticleHeading-{{ section.id }}">{{ article.title | escape }}</h1>
+      <p class="text-muted">
+        By <strong>{{ article.author | default: 'Pet Supply USA Editorial Team' | escape }}</strong>
+        &middot; Published
+        <time datetime="{{ article.published_at | date: '%Y-%m-%d' }}">
+          {{ article.published_at | date: '%B %d, %Y' }}
+        </time>
+      </p>
+    </header>
+
+    {%- if article.image -%}
+      <figure class="mb-2" style="margin-inline: 0;">
+        <img
+          src="{{ article.image | image_url: width: 1000 }}"
+          alt="{{ article.image.alt | default: article.title | escape }}"
+          width="1000"
+          height="560"
+          style="width: 100%; border-radius: var(--radius-md);"
+          loading="eager"
+        >
+      </figure>
+    {%- endif -%}
+
+    {%- if quick_verdict != blank -%}
+      <aside class="quick-verdict" aria-labelledby="QuickVerdictHeading">
+        <h2 id="QuickVerdictHeading" class="quick-verdict__heading">
+          <span>Quick Verdict &amp; Key Takeaways</span>
+        </h2>
+        <div class="prose mb-0">
+          <p class="mb-0">{{ quick_verdict | escape }}</p>
+        </div>
+      </aside>
+    {%- endif -%}
+
+    {%- assign table_rows = section.blocks | where: 'type', 'comparison_row' -%}
+    {%- if table_rows.size > 0 -%}
+      <section aria-labelledby="ComparisonTableHeading" class="mt-3">
+        <h2 id="ComparisonTableHeading">Side-by-Side Comparison</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{{ table_caption | escape }}">
+          <table class="comparison-table">
+            <caption>{{ table_caption | escape }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Best For</th>
+                <th scope="col">Material / Ingredients</th>
+                <th scope="col">Care / Washability</th>
+              </tr>
+            </thead>
+            <tbody>
+              {%- for block in table_rows -%}
+                <tr {{ block.shopify_attributes }}>
+                  <th scope="row">
+                    {%- if block.settings.product_url != blank -%}
+                      <a href="{{ block.settings.product_url }}">{{ block.settings.product_name | escape }}</a>
+                    {%- else -%}
+                      {{ block.settings.product_name | escape }}
+                    {%- endif -%}
+                  </th>
+                  <td>{{ block.settings.best_for | escape }}</td>
+                  <td>{{ block.settings.material | escape }}</td>
+                  <td>{{ block.settings.care | escape }}</td>
+                </tr>
+              {%- endfor -%}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {%- endif -%}
+
+    <div class="prose mt-3">
+      {{ article.content }}
+    </div>
+
+    {%- assign faq_blocks = section.blocks | where: 'type', 'faq' -%}
+    {%- if faq_blocks.size > 0 -%}
+      <section class="mt-3" aria-labelledby="GuideFaqHeading">
+        <h2 id="GuideFaqHeading">Buying Guide FAQs</h2>
+        <div class="faq-list">
+          {%- for block in faq_blocks -%}
+            <details class="faq-item" {{ block.shopify_attributes }}>
+              <summary>{{ block.settings.question | escape }}</summary>
+              <div class="faq-item__answer">
+                {{ block.settings.answer }}
+              </div>
+            </details>
+          {%- endfor -%}
+        </div>
+      </section>
+      {% render 'faq-json-ld', blocks: section.blocks %}
+    {%- endif -%}
+  </div>
+</article>
+
+{% schema %}
+{
+  "name": "Buying Guide Article",
+  "settings": [
+    {
+      "type": "textarea",
+      "id": "default_quick_verdict",
+      "label": "Default Quick Verdict (150-250 words fallback)",
+      "default": "If you want the safest everyday pick for most dogs and cats, start with durable USA-sourced materials that match your pet's size, chew strength, and cleaning routine. For heavy chewers, choose solid, non-toxic elastomer toys rather than thin vinyl or plush. For anxious pets or fast eaters, a food-grade silicone lick mat turns bath time and mealtime into calming enrichment. For easy maintenance in multi-pet homes, prioritize removable machine-washable covers and single-ingredient dehydrated treats with zero fillers. Every product recommended in this Pet Supply USA buying guide includes clear sizing notes, transparent ingredient or material callouts, fast US shipping, and a 30-day return window so you can shop with confidence."
+    },
+    {
+      "type": "text",
+      "id": "table_caption",
+      "label": "Comparison Table Caption",
+      "default": "Top Recommended Pet Picks Compared by Size, Material, and Care"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "comparison_row",
+      "name": "Comparison Table Row",
+      "settings": [
+        { "type": "text", "id": "product_name", "label": "Product Name" },
+        { "type": "url", "id": "product_url", "label": "Canonical PDP URL (/products/...)" },
+        { "type": "text", "id": "best_for", "label": "Best For (Size & Chew Strength)" },
+        { "type": "text", "id": "material", "label": "Material / Ingredients" },
+        { "type": "text", "id": "care", "label": "Care / Washability" }
+      ]
+    },
+    {
+      "type": "faq",
+      "name": "Guide FAQ Item",
+      "settings": [
+        { "type": "text", "id": "question", "label": "Question" },
+        { "type": "richtext", "id": "answer", "label": "Answer" }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,74 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-article",
+      "blocks": {
+        "row_1": {
+          "type": "comparison_row",
+          "settings": {
+            "product_name": "Heavy-Duty USA Rubber Chew Toy",
+            "product_url": "/collections/tough-chewers",
+            "best_for": "Medium–Large Power Chewers",
+            "material": "Non-toxic Zogoflex elastomer (USA-made)",
+            "care": "Top-rack dishwasher safe"
+          }
+        },
+        "row_2": {
+          "type": "comparison_row",
+          "settings": {
+            "product_name": "Textured Silicone Calming Lick Mat",
+            "product_url": "/collections/calming-lick-mats",
+            "best_for": "All Sizes — Dogs & Cats (Anxiety / Bath Time)",
+            "material": "BPA-free food-grade silicone",
+            "care": "Hand wash or dishwasher safe"
+          }
+        },
+        "row_3": {
+          "type": "comparison_row",
+          "settings": {
+            "product_name": "Machine-Washable Bolster Bed",
+            "product_url": "/collections/washable-beds",
+            "best_for": "Puppies, Adult & Senior Pets",
+            "material": "Orthopedic foam + waterproof liner",
+            "care": "Zip-off cover, cold machine wash"
+          }
+        },
+        "faq_1": {
+          "type": "faq",
+          "settings": {
+            "question": "How do you pick the best product for tough chewers?",
+            "answer": "<p>Match the toy firmness and size to your dog's jaw strength and weight. Always supervise first-time play and retire damaged toys promptly.</p>"
+          }
+        },
+        "faq_2": {
+          "type": "faq",
+          "settings": {
+            "question": "Are single-ingredient treats safe for sensitive stomachs?",
+            "answer": "<p>Single-ingredient dehydrated meats eliminate fillers, artificial colors, and common grain triggers. Introduce new treats gradually and adjust daily portions for calorie balance.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "row_1",
+        "row_2",
+        "row_3",
+        "faq_1",
+        "faq_2"
+      ],
+      "settings": {
+        "table_caption": "Top Recommended Pet Picks Compared by Size, Material, and Care"
+      }
+    },
+    "guide_products": {
+      "type": "guide-product-embed",
+      "settings": {
+        "heading": "Shop Featured Picks from This Guide",
+        "subheading": "Direct canonical product links with clear sizing, materials, and fast US shipping."
+      }
+    }
+  },
+  "order": [
+    "main",
+    "guide_products"
+  ]
+}

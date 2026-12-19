@@ -1,0 +1,85 @@
+{%- if section.settings.show_trust_bar -%}
+<div class="trust-bar surface-dark" role="region" aria-label="Store announcements and trust highlights" data-trust-bar>
+  <div class="container trust-bar__inner">
+    <ul class="trust-bar__items">
+      {%- if section.settings.item_1 != blank -%}
+        <li class="trust-bar__item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
+            <rect x="1" y="3" width="15" height="13"></rect>
+            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+          </svg>
+          <span>{{ section.settings.item_1 | escape }}</span>
+        </li>
+      {%- endif -%}
+
+      {%- if section.settings.item_2 != blank -%}
+        <li class="trust-bar__item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
+            <path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z"></path>
+          </svg>
+          <span>{{ section.settings.item_2 | escape }}</span>
+        </li>
+      {%- endif -%}
+
+      {%- if section.settings.promo_code != blank -%}
+        <li class="trust-bar__item">
+          <span>{{ section.settings.promo_label | default: 'Save 10% with code' | escape }}</span>
+          <strong class="trust-bar__promo">{{ section.settings.promo_code | escape }}</strong>
+        </li>
+      {%- endif -%}
+    </ul>
+
+    <button
+      type="button"
+      class="icon-btn trust-bar__dismiss"
+      data-trust-bar-dismiss
+      aria-label="{{ 'accessibility.dismiss_announcement' | t }}"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" focusable="false">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+</div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Announcement & Trust Bar",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_trust_bar",
+      "label": "Show trust bar",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "item_1",
+      "label": "Shipping highlight",
+      "default": "Fast US Shipping on Orders $49+"
+    },
+    {
+      "type": "text",
+      "id": "item_2",
+      "label": "Trusted brands highlight",
+      "default": "Curated Trusted Brands: West Paw, Farm To Pet, Jeffers"
+    },
+    {
+      "type": "text",
+      "id": "promo_label",
+      "label": "Promo prefix",
+      "default": "Save 10% with code"
+    },
+    {
+      "type": "text",
+      "id": "promo_code",
+      "label": "Promo code",
+      "default": "WELCOME10"
+    }
+  ]
+}
+{% endschema %}

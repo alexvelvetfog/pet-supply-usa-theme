@@ -1,0 +1,46 @@
+{
+  "sections": {
+    "banner": {
+      "type": "main-collection-banner",
+      "settings": {}
+    },
+    "product_grid": {
+      "type": "main-collection-product-grid",
+      "settings": {
+        "products_per_page": 16,
+        "show_quick_add": true
+      }
+    },
+    "collection_faq": {
+      "type": "collection-faq",
+      "blocks": {
+        "faq_1": {
+          "type": "faq",
+          "settings": {
+            "question": "How do I choose the right size or chew strength?",
+            "answer": "<p>Every product page lists structured Best For (Size & Chew Strength), Material/Ingredients, and Care/Washability details right above the fold.</p>"
+          }
+        },
+        "faq_2": {
+          "type": "faq",
+          "settings": {
+            "question": "Do orders qualify for promo code WELCOME10?",
+            "answer": "<p>Yes — new customers can apply WELCOME10 at checkout for 10% off eligible items.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "faq_1",
+        "faq_2"
+      ],
+      "settings": {
+        "heading": "Collection FAQs"
+      }
+    }
+  },
+  "order": [
+    "banner",
+    "product_grid",
+    "collection_faq"
+  ]
+}

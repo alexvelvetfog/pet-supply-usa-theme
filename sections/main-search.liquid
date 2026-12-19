@@ -1,0 +1,52 @@
+<section class="section-pad" aria-labelledby="SearchHeading">
+  <div class="container">
+    {% render 'breadcrumbs' %}
+    <h1 id="SearchHeading">{{ 'general.search.search' | t }}</h1>
+
+    <form action="{{ routes.search_url }}" method="get" role="search" class="site-header__search mb-2" style="max-width: 600px; justify-self: start;">
+      <label for="MainSearchInput" class="visually-hidden">{{ 'general.search.search' | t }}</label>
+      <input
+        id="MainSearchInput"
+        type="search"
+        name="q"
+        class="site-header__search-input"
+        value="{{ search.terms | escape }}"
+        placeholder="{{ 'general.search.placeholder' | t }}"
+      >
+      <button type="submit" class="btn btn--primary">{{ 'general.search.submit' | t }}</button>
+    </form>
+
+    {%- if search.performed -%}
+      <p role="status">
+        <strong>{{ 'general.search.results_count' | t: count: search.results_count, terms: search.terms }}</strong>
+      </p>
+
+      {%- if search.results_count > 0 -%}
+        <ul class="product-grid">
+          {%- for item in search.results -%}
+            <li>
+              {%- if item.object_type == 'product' -%}
+                {% render 'card-product', card_product: item, show_quick_add: true %}
+              {%- else -%}
+                <article class="product-card" style="padding: 1.25rem;">
+                  <span class="badge badge--outline mb-1">{{ item.object_type | capitalize }}</span>
+                  <h2 class="product-card__title" style="font-size: 1.125rem;">
+                    <a href="{{ item.url }}">{{ item.title | escape }}</a>
+                  </h2>
+                  <p class="mt-1 mb-0">{{ item.content | strip_html | truncatewords: 24 }}</p>
+                </article>
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Search Results",
+  "settings": []
+}
+{% endschema %}

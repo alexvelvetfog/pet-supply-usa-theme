@@ -1,0 +1,71 @@
+{%- if section.blocks.size > 0 -%}
+<section class="section-pad" aria-labelledby="CollectionFaqHeading-{{ section.id }}">
+  <div class="container article-shell" style="margin-inline: 0;">
+    <h2 id="CollectionFaqHeading-{{ section.id }}">{{ section.settings.heading | default: 'Frequently Asked Questions' | escape }}</h2>
+    <div class="faq-list">
+      {%- for block in section.blocks -%}
+        <details class="faq-item" {{ block.shopify_attributes }}>
+          <summary>{{ block.settings.question | escape }}</summary>
+          <div class="faq-item__answer">
+            {{ block.settings.answer }}
+          </div>
+        </details>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+{% render 'faq-json-ld', blocks: section.blocks %}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Collection FAQ (GEO Schema)",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Frequently Asked Questions"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "faq",
+      "name": "FAQ Item",
+      "settings": [
+        {
+          "type": "text",
+          "id": "question",
+          "label": "Question"
+        },
+        {
+          "type": "richtext",
+          "id": "answer",
+          "label": "Answer"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Collection FAQ (GEO Schema)",
+      "blocks": [
+        {
+          "type": "faq",
+          "settings": {
+            "question": "How fast does Pet Supply USA ship?",
+            "answer": "<p>Most in-stock orders ship within 1 to 2 business days from US fulfillment centers, with typical transit times of 2 to 5 business days. Free shipping applies on qualifying orders over $49.</p>"
+          }
+        },
+        {
+          "type": "faq",
+          "settings": {
+            "question": "What is your return policy?",
+            "answer": "<p>Unused items may be returned within 30 days of delivery. Contact support@petssupplyusa.com with your order number to start a quick return.</p>"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,113 @@
+<section class="section-pad" aria-labelledby="ShopByNeedHeading">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="ShopByNeedHeading" class="mb-0">{{ section.settings.heading | default: 'Shop by Pet Need' | escape }}</h2>
+        <p class="mb-0">{{ section.settings.subheading | default: 'Skip the guesswork — pick the solution tailored to your pet.' | escape }}</p>
+      </div>
+      <a href="/collections" class="section-header__link">View All Collections</a>
+    </div>
+
+    <ul class="need-grid">
+      {%- if section.blocks.size > 0 -%}
+        {%- for block in section.blocks -%}
+          <li {{ block.shopify_attributes }}>
+            <a href="{{ block.settings.url | default: '/collections/all' }}" class="need-card">
+              <span class="need-card__title">{{ block.settings.title | escape }}</span>
+              <span class="need-card__desc">{{ block.settings.description | escape }}</span>
+            </a>
+          </li>
+        {%- endfor -%}
+      {%- else -%}
+        <li>
+          <a href="/collections/tough-chewers" class="need-card">
+            <span class="need-card__title">Tough Chewers</span>
+            <span class="need-card__desc">Durable rubber &amp; Zogoflex toys built to last.</span>
+          </a>
+        </li>
+        <li>
+          <a href="/collections/calming-lick-mats" class="need-card">
+            <span class="need-card__title">Calming &amp; Lick Mats</span>
+            <span class="need-card__desc">Soothing enrichment for bath time and storms.</span>
+          </a>
+        </li>
+        <li>
+          <a href="/collections/washable-beds" class="need-card">
+            <span class="need-card__title">Washable Beds</span>
+            <span class="need-card__desc">Removable covers and machine-washable comfort.</span>
+          </a>
+        </li>
+        <li>
+          <a href="/collections/single-ingredient-treats" class="need-card">
+            <span class="need-card__title">Single-Ingredient Treats</span>
+            <span class="need-card__desc">Clean, USA-sourced protein snacks.</span>
+          </a>
+        </li>
+        <li>
+          <a href="/collections/grooming-essentials" class="need-card">
+            <span class="need-card__title">Grooming Essentials</span>
+            <span class="need-card__desc">Deshedding brushes, shampoos &amp; nail care.</span>
+          </a>
+        </li>
+      {%- endif -%}
+    </ul>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Shop by Pet Need",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Shop by Pet Need"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "Skip the guesswork — pick the solution tailored to your pet."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "need",
+      "name": "Pet Need Card",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Tough Chewers"
+        },
+        {
+          "type": "text",
+          "id": "description",
+          "label": "Short description",
+          "default": "Durable USA-made toys rated for power chewers."
+        },
+        {
+          "type": "url",
+          "id": "url",
+          "label": "Filtered collection URL"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 8,
+  "presets": [
+    {
+      "name": "Shop by Pet Need",
+      "blocks": [
+        { "type": "need", "settings": { "title": "Tough Chewers", "description": "Durable rubber & Zogoflex toys built to last.", "url": "/collections/tough-chewers" } },
+        { "type": "need", "settings": { "title": "Calming & Lick Mats", "description": "Soothing enrichment for bath time and storms.", "url": "/collections/calming-lick-mats" } },
+        { "type": "need", "settings": { "title": "Washable Beds", "description": "Removable covers and machine-washable comfort.", "url": "/collections/washable-beds" } },
+        { "type": "need", "settings": { "title": "Single-Ingredient Treats", "description": "Clean, USA-sourced protein snacks.", "url": "/collections/single-ingredient-treats" } },
+        { "type": "need", "settings": { "title": "Grooming Essentials", "description": "Deshedding brushes, shampoos & nail care.", "url": "/collections/grooming-essentials" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,115 @@
+{
+  "sections": {
+    "hero_pet_pathway": {
+      "type": "hero-pet-pathway",
+      "settings": {
+        "heading": "Everyday Trust & Value for Dogs and Cats",
+        "subheading": "Curated, vet-smart essentials from West Paw, Farm To Pet, and Jeffers — clearly labeled for chew strength, materials, and easy washability."
+      }
+    },
+    "shop_by_need": {
+      "type": "shop-by-need",
+      "blocks": {
+        "need_chewers": {
+          "type": "need",
+          "settings": {
+            "title": "Tough Chewers",
+            "description": "Durable rubber & Zogoflex toys built to last.",
+            "url": "/collections/tough-chewers"
+          }
+        },
+        "need_calming": {
+          "type": "need",
+          "settings": {
+            "title": "Calming & Lick Mats",
+            "description": "Soothing enrichment for bath time and storms.",
+            "url": "/collections/calming-lick-mats"
+          }
+        },
+        "need_beds": {
+          "type": "need",
+          "settings": {
+            "title": "Washable Beds",
+            "description": "Removable covers and machine-washable comfort.",
+            "url": "/collections/washable-beds"
+          }
+        },
+        "need_treats": {
+          "type": "need",
+          "settings": {
+            "title": "Single-Ingredient Treats",
+            "description": "Clean, USA-sourced protein snacks.",
+            "url": "/collections/single-ingredient-treats"
+          }
+        },
+        "need_grooming": {
+          "type": "need",
+          "settings": {
+            "title": "Grooming Essentials",
+            "description": "Deshedding brushes, shampoos & nail care.",
+            "url": "/collections/grooming-essentials"
+          }
+        }
+      },
+      "block_order": [
+        "need_chewers",
+        "need_calming",
+        "need_beds",
+        "need_treats",
+        "need_grooming"
+      ],
+      "settings": {
+        "heading": "Shop by Pet Need",
+        "subheading": "Skip the guesswork — pick the solution tailored to your pet."
+      }
+    },
+    "featured_bestsellers": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "Bestsellers Pet Parents Love",
+        "subheading": "In-stock essentials from West Paw, Farm To Pet, and Jeffers.",
+        "products_to_show": 4
+      }
+    },
+    "home_faq": {
+      "type": "collection-faq",
+      "blocks": {
+        "faq_shipping": {
+          "type": "faq",
+          "settings": {
+            "question": "How fast does Pet Supply USA ship?",
+            "answer": "<p>Most in-stock orders ship within 1 to 2 business days from US fulfillment centers, with typical transit times of 2 to 5 business days. Free shipping applies on qualifying orders over $49.</p>"
+          }
+        },
+        "faq_returns": {
+          "type": "faq",
+          "settings": {
+            "question": "What is your return policy?",
+            "answer": "<p>Unused items may be returned within 30 days of delivery. Email support@petssupplyusa.com with your order number to start a return.</p>"
+          }
+        },
+        "faq_brands": {
+          "type": "faq",
+          "settings": {
+            "question": "Which brands do you carry?",
+            "answer": "<p>We curate trusted pet care brands including West Paw, Farm To Pet, and Jeffers — prioritizing transparent ingredients, durable materials, and USA-sourced favorites.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "faq_shipping",
+        "faq_returns",
+        "faq_brands"
+      ],
+      "settings": {
+        "heading": "Common Questions"
+      }
+    }
+  },
+  "order": [
+    "hero_pet_pathway",
+    "shop_by_need",
+    "featured_bestsellers",
+    "home_faq"
+  ]
+}

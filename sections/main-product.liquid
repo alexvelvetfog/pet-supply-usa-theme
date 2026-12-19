@@ -1,0 +1,254 @@
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign best_for = product.metafields.pet_supply.best_for.value | default: 'See product details below for ideal pet size, breed, and chew strength.'
+  assign materials = product.metafields.pet_supply.materials_ingredients.value | default: 'Quality pet-safe materials/ingredients sourced from trusted brands.'
+  assign care = product.metafields.pet_supply.care_washability.value | default: 'Follow package care instructions; rinse or wipe clean as needed.'
+  assign is_usa = false
+  for tag in product.tags
+    assign tag_down = tag | downcase
+    if tag_down contains 'usa' or tag_down == 'made in usa' or tag_down == 'usa sourced'
+      assign is_usa = true
+      break
+    endif
+  endfor
+-%}
+
+<section class="section-pad" data-pdp-section aria-labelledby="ProductHeading-{{ section.id }}">
+  <div class="container">
+    {% render 'breadcrumbs' %}
+
+    <div class="pdp-grid">
+      <div aria-label="{{ 'products.product.media.gallery_viewer' | t }}">
+        <div class="pdp-media__main">
+          {%- if product.featured_media -%}
+            <img
+              data-pdp-main-image
+              src="{{ product.featured_media | image_url: width: 900 }}"
+              alt="{{ product.featured_media.alt | default: product.title | escape }}"
+              width="900"
+              height="900"
+              loading="eager"
+              decoding="async"
+            >
+          {%- else -%}
+            <div class="product-card__placeholder">
+              <span>{{ product.title | escape }}</span>
+            </div>
+          {%- endif -%}
+        </div>
+
+        {%- if product.media.size > 1 -%}
+          <div class="pdp-thumbs" role="group" aria-label="Product thumbnail selector">
+            {%- for media in product.media -%}
+              <button
+                type="button"
+                class="pdp-thumb"
+                data-pdp-thumb
+                data-image-src="{{ media | image_url: width: 900 }}"
+                data-image-alt="{{ media.alt | default: product.title | escape }}"
+                aria-label="{{ 'products.product.media.load_image' | t: index: forloop.index, total: product.media.size, product: product.title }}"
+                aria-current="{% if forloop.first %}true{% else %}false{% endif %}"
+              >
+                <img
+                  src="{{ media | image_url: width: 160 }}"
+                  alt=""
+                  width="68"
+                  height="68"
+                  loading="lazy"
+                >
+              </button>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      </div>
+
+      <div class="pdp-info">
+        <div class="pdp-meta-row">
+          {%- if product.vendor != blank -%}
+            <span class="badge badge--outline">{{ product.vendor | escape }}</span>
+          {%- endif -%}
+          {%- if current_variant.available -%}
+            <span class="badge badge--verified">{{ 'products.product.in_stock' | t }}</span>
+          {%- else -%}
+            <span class="badge badge--soldout">{{ 'products.product.sold_out' | t }}</span>
+          {%- endif -%}
+          {%- if is_usa -%}
+            <span class="badge badge--navy">{{ 'products.product.usa_sourced' | t }}</span>
+          {%- endif -%}
+        </div>
+
+        <h1 id="ProductHeading-{{ section.id }}">{{ product.title | escape }}</h1>
+
+        <p class="pdp-price" data-pdp-price>
+          {{ current_variant.price | money }}
+        </p>
+
+        {%- if current_variant.sku != blank -%}
+          <p class="text-muted mb-1" style="font-size: 0.875rem;">
+            {{ 'products.product.sku' | t }}: <span data-pdp-sku>{{ current_variant.sku | escape }}</span>
+          </p>
+        {%- endif -%}
+
+        <div class="pdp-callouts" role="region" aria-label="Product highlights and care details">
+          <ul class="pdp-callouts__list">
+            <li class="pdp-callouts__item">
+              <span class="pdp-callouts__label">{{ 'products.product.metafields.best_for' | t }}</span>
+              <span class="pdp-callouts__value">{{ best_for | escape }}</span>
+            </li>
+            <li class="pdp-callouts__item">
+              <span class="pdp-callouts__label">{{ 'products.product.metafields.materials' | t }}</span>
+              <span class="pdp-callouts__value">{{ materials | escape }}</span>
+            </li>
+            <li class="pdp-callouts__item">
+              <span class="pdp-callouts__label">{{ 'products.product.metafields.care' | t }}</span>
+              <span class="pdp-callouts__value">{{ care | escape }}</span>
+            </li>
+          </ul>
+        </div>
+
+        {%- form 'product', product, id: 'ProductForm', data-pdp-form: 'true', data-cart-ajax-form: 'true' -%}
+          <input type="hidden" name="id" value="{{ current_variant.id }}">
+
+          {%- unless product.has_only_default_variant -%}
+            {%- for option in product.options_with_values -%}
+              <fieldset class="variant-fieldset" data-option-position="{{ option.position }}">
+                <legend>{{ option.name | escape }}</legend>
+                <div class="variant-options">
+                  {%- for value in option.values -%}
+                    {%- assign opt_id = 'Option-' | append: option.position | append: '-' | append: forloop.index -%}
+                    <div class="variant-option">
+                      <input
+                        type="radio"
+                        id="{{ opt_id }}"
+                        name="options[{{ option.name | escape }}]"
+                        value="{{ value | escape }}"
+                        {% if option.selected_value == value %}checked{% endif %}
+                      >
+                      <label for="{{ opt_id }}">{{ value | escape }}</label>
+                    </div>
+                  {%- endfor -%}
+                </div>
+              </fieldset>
+            {%- endfor -%}
+          {%- endunless -%}
+
+          <div class="pdp-purchase-row">
+            <div>
+              <label for="PdpQuantity" class="form-label" style="display: block; margin-bottom: 0.25rem;">
+                {{ 'products.product.quantity.label' | t }}
+              </label>
+              <div class="qty-stepper" data-qty-stepper>
+                <button
+                  type="button"
+                  class="qty-stepper__btn"
+                  data-qty-dec
+                  aria-label="{{ 'products.product.quantity.decrease' | t: product: product.title }}"
+                >
+                  &minus;
+                </button>
+                <input
+                  id="PdpQuantity"
+                  type="number"
+                  name="quantity"
+                  min="1"
+                  value="1"
+                  class="qty-stepper__input"
+                  inputmode="numeric"
+                >
+                <button
+                  type="button"
+                  class="qty-stepper__btn"
+                  data-qty-inc
+                  aria-label="{{ 'products.product.quantity.increase' | t: product: product.title }}"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              name="add"
+              class="btn btn--cta"
+              data-pdp-submit
+              {% unless current_variant.available %}disabled{% endunless %}
+            >
+              {%- if current_variant.available -%}
+                {{ 'products.product.add_to_cart' | t }}
+              {%- else -%}
+                {{ 'products.product.sold_out' | t }}
+              {%- endif -%}
+            </button>
+          </div>
+        {%- endform -%}
+
+        <script type="application/json" data-product-variants-json>
+          {{ product.variants | json }}
+        </script>
+
+        {%- if product.description != blank -%}
+          <div class="pdp-description prose">
+            <h2>Product Details</h2>
+            {{ product.description }}
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+
+    {%- capture reviews_mount -%}
+      {%- for block in section.blocks -%}
+        {%- if block.type == '@app' -%}
+          {% render block %}
+        {%- endif -%}
+      {%- endfor -%}
+      <p class="mb-0 text-muted">
+        Questions about sizing, chew strength, or ingredients? Email
+        <a href="mailto:{{ settings.support_email | default: 'support@petssupplyusa.com' }}">
+          {{ settings.support_email | default: 'support@petssupplyusa.com' }}
+        </a>.
+      </p>
+    {%- endcapture -%}
+
+    {% render 'accessible-app-wrapper',
+      wrapper_id: 'ProductReviewsRegion',
+      region_label: 'Customer Reviews',
+      heading: 'Customer Reviews & Q&A',
+      content: reviews_mount
+    %}
+  </div>
+</section>
+
+<div class="sticky-atc" role="region" aria-label="Quick add to cart bar">
+  <div class="sticky-atc__inner">
+    <div class="sticky-atc__info">
+      <div class="sticky-atc__title">{{ product.title | escape }}</div>
+      <div class="sticky-atc__price" data-sticky-price>{{ current_variant.price | money }}</div>
+    </div>
+    <button
+      type="button"
+      class="btn btn--cta"
+      data-sticky-atc-btn
+      {% unless current_variant.available %}disabled{% endunless %}
+    >
+      {%- if current_variant.available -%}
+        {{ 'products.product.add_to_cart' | t }}
+      {%- else -%}
+        {{ 'products.product.sold_out' | t }}
+      {%- endif -%}
+    </button>
+  </div>
+</div>
+
+<script src="{{ 'product-form.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Product Information (PDP)",
+  "settings": [],
+  "blocks": [
+    {
+      "type": "@app"
+    }
+  ]
+}
+{% endschema %}
