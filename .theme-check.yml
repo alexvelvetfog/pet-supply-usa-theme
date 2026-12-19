@@ -1,0 +1,18 @@
+extends: theme-check:recommended
+
+ImgWidthAndHeight:
+  enabled: true
+ImgLazyLoading:
+  enabled: false
+RemoteAsset:
+  enabled: true
+ParserBlockingScript:
+  enabled: true
+DeprecatedFilter:
+  enabled: true
+DeprecatedTag:
+  enabled: true
+MissingTemplate:
+  enabled: true
+UndefinedObject:
+  enabled: false

@@ -1,0 +1,17 @@
+{
+  "name": "pet-supply-usa-shopify-theme",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pet Supply USA native Shopify Online Store 2.0 theme (SEO + GEO + WCAG 2.2 AA)",
+  "scripts": {
+    "lint:theme": "shopify theme check --fail-level error",
+    "test:a11y": "playwright test tests/a11y.spec.ts",
+    "test:validate": "python3 scripts/validate_theme.py"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.51.1",
+    "@shopify/cli": "^3.77.0",
+    "@shopify/theme": "^3.77.0"
+  }
+}

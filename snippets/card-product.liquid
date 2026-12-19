@@ -60,8 +60,9 @@
 
       <div class="product-card__price">
         {%- if card_product.price_varies -%}
+          {%- assign min_price_formatted = card_product.price_min | money -%}
           <span class="visually-hidden">{{ 'products.product.price.regular_price' | t }}:</span>
-          <span>{{ 'products.product.price.from_price_html' | t: price: card_product.price_min | money }}</span>
+          <span>{{ 'products.product.price.from_price_html' | t: price: min_price_formatted }}</span>
         {%- else -%}
           <span class="visually-hidden">{{ 'products.product.price.regular_price' | t }}:</span>
           <span>{{ card_product.price | money }}</span>

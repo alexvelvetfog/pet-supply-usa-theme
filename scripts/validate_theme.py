@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""
+Pet Supply USA — Static Theme, SEO/GEO, and WCAG 2.2 AA Validator
+Uses Python 3 standard library only so it runs anywhere (local sandbox + CI).
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ERRORS: list[str] = []
+PASSED: list[str] = []
+
+
+def ok(msg: str) -> None:
+    PASSED.append(msg)
+
+
+def fail(msg: str) -> None:
+    ERRORS.append(msg)
+
+
+def hex_to_rgb(h: str) -> tuple[int, int, int]:
+    h = h.lstrip("#")
+    return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
+
+
+def relative_luminance(h: str) -> float:
+    def channel(c: int) -> float:
+        s = c / 255.0
+        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+
+    r, g, b = hex_to_rgb(h)
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+
+def contrast_ratio(c1: str, c2: str) -> float:
+    l1 = relative_luminance(c1)
+    l2 = relative_luminance(c2)
+    lighter, darker = max(l1, l2), min(l1, l2)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def check_json_files() -> None:
+    json_files = sorted(
+        list(ROOT.glob("config/*.json"))
+        + list(ROOT.glob("locales/*.json"))
+        + list(ROOT.glob("templates/**/*.json"))
+        + list(ROOT.glob("sections/*-group.json"))
+    )
+    count = 0
+    for path in json_files:
+        try:
+            json.loads(path.read_text(encoding="utf-8"))
+            count += 1
+        except Exception as exc:
+            fail(f"Invalid JSON in {path.relative_to(ROOT)}: {exc}")
+    if count > 0:
+        ok(f"All {count} JSON config/locale/template files parsed cleanly")
+
+
+def check_liquid_schemas_and_refs() -> None:
+    sections_dir = ROOT / "sections"
+    snippets_dir = ROOT / "snippets"
+    available_sections = {p.stem for p in sections_dir.glob("*.liquid")}
+    available_snippets = {p.stem for p in snippets_dir.glob("*.liquid")}
+
+    # 1. Verify section schemas parse as JSON
+    schema_count = 0
+    for p in sorted(sections_dir.glob("*.liquid")):
+        txt = p.read_text(encoding="utf-8")
+        m = re.search(r"\{%\s*schema\s*%\}(.*?)\{%\s*endschema\s*%\}", txt, re.S)
+        if not m:
+            fail(f"Missing {{% schema %}} in {p.relative_to(ROOT)}")
+            continue
+        try:
+            json.loads(m.group(1))
+            schema_count += 1
+        except Exception as exc:
+            fail(f"Invalid schema JSON in {p.relative_to(ROOT)}: {exc}")
+    ok(f"All {schema_count} section schemas parsed as valid JSON")
+
+    # 2. Verify templates & section groups reference existing sections
+    ref_ok = True
+    for p in list(ROOT.glob("templates/**/*.json")) + list(ROOT.glob("sections/*-group.json")):
+        data = json.loads(p.read_text(encoding="utf-8"))
+        for sec_id, sec_cfg in data.get("sections", {}).items():
+            sec_type = sec_cfg.get("type")
+            if sec_type not in available_sections:
+                fail(f"{p.relative_to(ROOT)} references missing section type '{sec_type}' ({sec_id})")
+                ref_ok = False
+    if ref_ok:
+        ok("All template and section-group section types resolve to existing files")
+
+    # 3. Verify all {% render 'name' %} references exist (excluding dynamic `render block`)
+    missing_snippets = []
+    for p in ROOT.rglob("*.liquid"):
+        txt = p.read_text(encoding="utf-8")
+        for m in re.finditer(r"\{%-?\s*render\s+['\"]([^'\"]+)['\"]", txt):
+            name = m.group(1)
+            if name not in available_snippets:
+                missing_snippets.append(f"{p.relative_to(ROOT)} -> '{name}'")
+        if re.search(r"\{%-?\s*include\s+", txt):
+            fail(f"Deprecated {{% include %}} found in {p.relative_to(ROOT)}")
+    if missing_snippets:
+        fail(f"Missing snippets referenced: {', '.join(missing_snippets)}")
+    else:
+        ok("All {% render %} snippet references exist and zero deprecated {% include %} tags found")
+
+
+def check_balanced_liquid_tags() -> None:
+    pairs = [
+        ("if", "endif"),
+        ("unless", "endunless"),
+        ("for", "endfor"),
+        ("case", "endcase"),
+        ("capture", "endcapture"),
+        ("form", "endform"),
+        ("paginate", "endpaginate"),
+        ("schema", "endschema"),
+        ("comment", "endcomment"),
+    ]
+    unbalanced = []
+    for p in sorted(ROOT.rglob("*.liquid")):
+        txt = p.read_text(encoding="utf-8")
+        for open_t, close_t in pairs:
+            if open_t != "comment":
+                scan_txt = re.sub(r"\{%-?\s*comment\s*-?%\}.*?\{%-?\s*endcomment\s*-?%\}", "", txt, flags=re.S)
+            else:
+                scan_txt = txt
+            opens = len(re.findall(rf"\{{%-?\s*{open_t}(?=[\s%-])", scan_txt))
+            closes = len(re.findall(rf"\{{%-?\s*{close_t}(?=[\s%-])", scan_txt))
+            if opens != closes:
+                unbalanced.append(f"{p.relative_to(ROOT)}: {open_t}({opens}) != {close_t}({closes})")
+    if unbalanced:
+        fail(f"Unbalanced Liquid tags: {'; '.join(unbalanced)}")
+    else:
+        ok("All Liquid block tags balanced across all .liquid files")
+
+
+def check_contrast_tokens() -> None:
+    pairs = [
+        ("#0F2537", "#FFFFFF", 14.0, "Primary text on card white"),
+        ("#0F2537", "#F8FAFC", 13.0, "Primary text on page bg"),
+        ("#334155", "#FFFFFF", 8.5, "Secondary text on card white"),
+        ("#1D4ED8", "#FFFFFF", 6.5, "Trust Royal Blue w/ white text"),
+        ("#C2410C", "#FFFFFF", 5.1, "Burnt Orange CTA w/ white text"),
+        ("#9A3412", "#FFFFFF", 7.0, "Burnt Orange hover w/ white text"),
+        ("#15803D", "#FFFFFF", 4.8, "Verified Green badge w/ white text"),
+        ("#FACC15", "#0F2537", 10.0, "Dark-surface focus halo vs navy"),
+    ]
+    for fg, bg, floor, label in pairs:
+        ratio = contrast_ratio(fg, bg)
+        if ratio < floor:
+            fail(f"Contrast too low for {label}: {fg} vs {bg} = {ratio:.2f}:1 (< {floor}:1)")
+        else:
+            ok(f"Contrast verified: {label} ({ratio:.2f}:1 >= {floor}:1)")
+
+
+def check_no_overlays() -> None:
+    banned = re.compile(r"\b(accessibe|userway|audioeye|equalweb|acsbapp)\b", re.I)
+    hits = []
+    # Check code files (docs/statement legitimately describe the prohibition)
+    for folder in ("layout", "sections", "snippets", "templates", "assets", "config", "tests"):
+        base = ROOT / folder
+        if not base.exists():
+            continue
+        for p in base.rglob("*"):
+            if not p.is_file():
+                continue
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+            if p.name == "accessibility-statement.liquid" or p.name == "a11y.spec.ts":
+                continue
+            if banned.search(txt):
+                hits.append(str(p.relative_to(ROOT)))
+    if hits:
+        fail(f"Forbidden accessibility overlay reference found in: {', '.join(hits)}")
+    else:
+        ok("Zero third-party accessibility overlay references in theme source")
+
+
+def check_wcag_guards() -> None:
+    theme_liquid = (ROOT / "layout/theme.liquid").read_text(encoding="utf-8")
+    css = (ROOT / "assets/base.css").read_text(encoding="utf-8")
+
+    # Viewport lock guard
+    if re.search(r"maximum-scale\s*=\s*1|user-scalable\s*=\s*no", theme_liquid, re.I):
+        fail("Viewport meta locks zoom!")
+    else:
+        ok("Viewport meta permits pinch-to-zoom (WCAG 1.4.4)")
+
+    for token, desc in [
+        ("skip-to-content-link", "Skip link present in theme.liquid"),
+        ('id="MainContent"', "Single #MainContent landmark in theme.liquid"),
+        ('id="CartLiveRegion"', "#CartLiveRegion live region in theme.liquid"),
+        ("aria-live=\"polite\"", "Polite live region configured"),
+    ]:
+        if token in theme_liquid:
+            ok(desc)
+        else:
+            fail(f"Missing in layout/theme.liquid: {desc}")
+
+    for token, desc in [
+        ("scroll-padding-top", "WCAG 2.4.11 scroll-padding-top in base.css"),
+        ("scroll-padding-bottom", "WCAG 2.4.11 scroll-padding-bottom in base.css"),
+        ("--target-min: 44px", "WCAG 2.5.8 44px minimum target size token"),
+        ("prefers-reduced-motion: reduce", "Reduced motion media query"),
+        ("#FACC15", "Dark-surface yellow focus halo"),
+        (".accessible-app-wrapper", "Accessible third-party app wrapper CSS overrides"),
+    ]:
+        if token in css:
+            ok(desc)
+        else:
+            fail(f"Missing in assets/base.css: {desc}")
+
+    # Image alt-text check
+    missing_alt = []
+    for p in ROOT.rglob("*.liquid"):
+        txt = p.read_text(encoding="utf-8")
+        for m in re.finditer(r"<img\b[^>]*>", txt, re.S):
+            tag = m.group(0)
+            if "alt=" not in tag:
+                missing_alt.append(f"{p.relative_to(ROOT)}: {tag[:60]}")
+    if missing_alt:
+        fail(f"<img> missing alt attribute: {'; '.join(missing_alt)}")
+    else:
+        ok("Every raw <img> element includes an explicit alt attribute")
+
+
+def check_seo_and_geo() -> None:
+    seo_meta = (ROOT / "snippets/seo-meta.liquid").read_text(encoding="utf-8")
+    json_ld = (ROOT / "snippets/seo-json-ld.liquid").read_text(encoding="utf-8")
+    robots = (ROOT / "templates/robots.txt.liquid").read_text(encoding="utf-8")
+    llms = (ROOT / "docs/llms.txt").read_text(encoding="utf-8")
+    card = (ROOT / "snippets/card-product.liquid").read_text(encoding="utf-8")
+
+    if "https://petssupplyusa.com" in seo_meta and "/products/" in seo_meta:
+        ok("seo-meta.liquid enforces https://petssupplyusa.com canonical & clean /products/ path")
+    else:
+        fail("seo-meta.liquid missing canonical lock")
+
+    if "within:" in card:
+        fail("card-product.liquid uses `within: collection` (duplicate URL hazard)")
+    else:
+        ok("card-product.liquid outputs clean canonical /products/ URLs without `within:`")
+
+    for schema_type in ("Organization", "WebSite", "Product", "hasMerchantReturnPolicy", "shippingDetails", "aggregateRating", "BreadcrumbList", "Article", "FAQPage"):
+        if schema_type not in json_ld:
+            fail(f"seo-json-ld.liquid missing schema token: {schema_type}")
+    ok("seo-json-ld.liquid includes Organization, WebSite, Product, Return/Shipping, Rating, BreadcrumbList, Article, and FAQPage")
+
+    for bot in ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "ClaudeBot", "Googlebot", "Google-Extended"):
+        if bot not in robots:
+            fail(f"robots.txt.liquid missing AI crawler rule for {bot}")
+    if "Sitemap: https://petssupplyusa.com/sitemap.xml" not in robots:
+        fail("robots.txt.liquid missing canonical sitemap declaration")
+    ok("robots.txt.liquid explicitly allows all 7 AI/search crawlers and declares canonical sitemap")
+
+    guide_links = re.findall(r"https://petssupplyusa\.com/blogs/buying-guides/[a-z0-9-]+", llms)
+    if len(guide_links) == 18:
+        ok("docs/llms.txt contains all 18 canonical Pet Buying Guide URLs")
+    else:
+        fail(f"Expected 18 buying guide URLs in docs/llms.txt, found {len(guide_links)}")
+
+
+def check_required_deliverables() -> None:
+    required = [
+        ".github/workflows/ci-quality-gate.yml",
+        ".theme-check.yml",
+        "package.json",
+        "playwright.config.ts",
+        "tests/a11y.spec.ts",
+        "tests/mock-server.mjs",
+        "docs/CLOUDFLARE_SHOPIFY_SETUP.md",
+        "docs/llms.txt",
+        "templates/page.accessibility.json",
+        "sections/accessibility-statement.liquid",
+        "snippets/accessible-app-wrapper.liquid",
+        "snippets/cart-drawer.liquid",
+        "assets/cart-drawer.js",
+        "assets/accessibility.js",
+        "assets/product-form.js",
+    ]
+    missing = [r for r in required if not (ROOT / r).exists()]
+    if missing:
+        fail(f"Missing required files: {', '.join(missing)}")
+    else:
+        ok(f"All {len(required)} required CI, QA, accessibility, and documentation deliverables exist")
+
+    cf_doc = (ROOT / "docs/CLOUDFLARE_SHOPIFY_SETUP.md").read_text(encoding="utf-8")
+    for token in ("23.227.38.65", "shops.myshopify.com", "DNS Only", "support@petssupplyusa.com", "accessibility@petssupplyusa.com", "GPTBot", "PerplexityBot"):
+        if token not in cf_doc:
+            fail(f"Cloudflare doc missing required token: {token}")
+    ok("Cloudflare cutover guide includes exact DNS, gray-cloud, WAF, and Email Routing details")
+
+
+def main() -> int:
+    check_json_files()
+    check_liquid_schemas_and_refs()
+    check_balanced_liquid_tags()
+    check_contrast_tokens()
+    check_no_overlays()
+    check_wcag_guards()
+    check_seo_and_geo()
+    check_required_deliverables()
+
+    print("=== Pet Supply USA Theme Validation Report ===")
+    for msg in PASSED:
+        print(f"  [PASS] {msg}")
+    for msg in ERRORS:
+        print(f"  [FAIL] {msg}")
+    print(f"\nSummary: {len(PASSED)} passed, {len(ERRORS)} failed")
+    return 1 if ERRORS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -255,11 +255,12 @@
       "item": {{ canonical_base | append: blog.url | json }}
     }
     {%- elsif template.name == 'article' and article != blank -%}
+    {%- assign guide_blog_path = blog.url | default: '/blogs/buying-guides' -%}
     ,{
       "@type": "ListItem",
       "position": 2,
       "name": {{ blog.title | default: 'Buying Guides' | json }},
-      "item": {{ canonical_base | append: blog.url | default: '/blogs/buying-guides' | json }}
+      "item": {{ canonical_base | append: guide_blog_path | json }}
     },
     {
       "@type": "ListItem",
