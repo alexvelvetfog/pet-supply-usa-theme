@@ -1,0 +1,129 @@
+{%- comment -%}
+  Accessible Focus-Trapped Cart Drawer (WCAG 2.2 AA)
+  Uses role="dialog", aria-modal="true", Escape close, focus restoration,
+  44x44px interactive controls, and live announcements via #CartLiveRegion.
+{%- endcomment -%}
+<div id="CartDrawerBackdrop" class="drawer-backdrop" hidden></div>
+<div
+  id="CartDrawer"
+  class="drawer"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="CartDrawerHeading"
+  tabindex="-1"
+  hidden
+>
+  <div class="drawer__header">
+    <h2 id="CartDrawerHeading" class="drawer__title">
+      {{ 'sections.cart.title' | t }} (<span data-cart-drawer-count>{{ cart.item_count }}</span>)
+    </h2>
+    <button
+      type="button"
+      class="icon-btn"
+      data-drawer-close
+      data-autofocus
+      aria-label="{{ 'accessibility.close_cart' | t }}"
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" focusable="false">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <div class="drawer__body" data-cart-drawer-body>
+    {%- if cart.item_count == 0 -%}
+      <p class="text-muted">{{ 'sections.cart.empty' | t }}</p>
+      <a href="/collections/all" class="btn btn--primary btn--full" data-drawer-close>
+        {{ 'general.continue_shopping' | t }}
+      </a>
+    {%- else -%}
+      {%- for item in cart.items -%}
+        <div class="cart-item" data-cart-line="{{ forloop.index }}">
+          {%- if item.image -%}
+            <img
+              src="{{ item.image | image_url: width: 144 }}"
+              alt="{{ item.image.alt | default: item.product.title | escape }}"
+              class="cart-item__img"
+              width="72"
+              height="72"
+              loading="lazy"
+            >
+          {%- else -%}
+            <div class="cart-item__img" aria-hidden="true"></div>
+          {%- endif -%}
+
+          <div>
+            <a href="/products/{{ item.product.handle }}" class="cart-item__title">
+              {{ item.product.title | escape }}
+            </a>
+            {%- unless item.product.has_only_default_variant -%}
+              <p class="text-muted mb-0" style="font-size: 0.875rem;">{{ item.variant.title | escape }}</p>
+            {%- endunless -%}
+            <p class="mb-0" style="font-weight: 700;">{{ item.final_line_price | money }}</p>
+
+            <div class="cart-item__controls">
+              <div class="qty-stepper">
+                <button
+                  type="button"
+                  class="qty-stepper__btn"
+                  data-cart-qty-change
+                  data-line="{{ forloop.index }}"
+                  data-qty="{{ item.quantity | minus: 1 }}"
+                  data-title="{{ item.product.title | escape }}"
+                  aria-label="{{ 'products.product.quantity.decrease' | t: product: item.product.title }}"
+                >
+                  &minus;
+                </button>
+                <span class="qty-stepper__input" style="display: inline-flex; align-items: center; justify-content: center;" aria-label="Current quantity">
+                  {{ item.quantity }}
+                </span>
+                <button
+                  type="button"
+                  class="qty-stepper__btn"
+                  data-cart-qty-change
+                  data-line="{{ forloop.index }}"
+                  data-qty="{{ item.quantity | plus: 1 }}"
+                  data-title="{{ item.product.title | escape }}"
+                  aria-label="{{ 'products.product.quantity.increase' | t: product: item.product.title }}"
+                >
+                  +
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="btn btn--secondary"
+                data-cart-qty-change
+                data-line="{{ forloop.index }}"
+                data-qty="0"
+                data-title="{{ item.product.title | escape }}"
+                aria-label="{{ 'sections.cart.remove_title' | t: title: item.product.title }}"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      {%- endfor -%}
+    {%- endif -%}
+  </div>
+
+  <div class="drawer__footer" data-cart-drawer-footer>
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+      <strong>{{ 'sections.cart.subtotal' | t }}</strong>
+      <strong data-cart-subtotal style="font-size: 1.25rem;">{{ cart.total_price | money }}</strong>
+    </div>
+    <p class="text-muted" style="font-size: 0.875rem; margin-bottom: 0.875rem;">
+      {{ 'sections.cart.shipping_at_checkout' | t }}
+    </p>
+    <div style="display: grid; gap: 0.5rem;">
+      <a href="/checkout" class="btn btn--cta btn--full" data-cart-checkout-link {% if cart.item_count == 0 %}hidden{% endif %}>
+        {{ 'sections.cart.checkout' | t }}
+      </a>
+      <a href="{{ routes.cart_url }}" class="btn btn--secondary btn--full">
+        {{ 'sections.cart.view_cart' | t }}
+      </a>
+    </div>
+  </div>
+</div>

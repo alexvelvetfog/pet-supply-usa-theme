@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "accessibility_statement": {
+      "type": "accessibility-statement",
+      "settings": {
+        "last_reviewed": "December 2026"
+      }
+    }
+  },
+  "order": [
+    "accessibility_statement"
+  ]
+}

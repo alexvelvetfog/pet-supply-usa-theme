@@ -1,0 +1,85 @@
+<section class="section-pad" aria-labelledby="AccessibilityStatementHeading">
+  <div class="container">
+    {% render 'breadcrumbs' %}
+    <div class="card-surface prose">
+      <p class="mb-1"><span class="badge badge--verified">WCAG 2.2 Level AA Target</span></p>
+      <h1 id="AccessibilityStatementHeading">Accessibility Statement</h1>
+      <p class="text-muted"><strong>Last reviewed:</strong> {{ section.settings.last_reviewed | default: 'December 2026' | escape }} &middot; <strong>Site:</strong> <a href="https://petssupplyusa.com">https://petssupplyusa.com</a></p>
+
+      <h2>Our Commitment</h2>
+      <p>
+        <strong>Pet Supply USA</strong> is committed to ensuring digital accessibility for people with disabilities.
+        We design, build, and maintain our storefront directly in native semantic HTML, CSS, and JavaScript to conform
+        with the <strong>Web Content Accessibility Guidelines (WCAG) 2.2 Level AA</strong>. We do <strong>not</strong>
+        rely on third-party automated overlay widgets or quick-fix scripts.
+      </p>
+
+      <h2>Measures We Take</h2>
+      <ul>
+        <li><strong>Semantic structure &amp; landmarks:</strong> Clear skip-to-content link, single <code>&lt;main&gt;</code> landmark, labeled navigation regions, and sequential heading levels on every template.</li>
+        <li><strong>Contrast-locked visual system:</strong> Verified high-contrast color tokens across body copy, links, buttons, badges, and focus rings (including yellow high-visibility focus halos on dark surfaces).</li>
+        <li><strong>Keyboard &amp; screen-reader support:</strong> Full keyboard operability, trapped focus with <code>Escape</code> close and focus restoration in the Cart Drawer and mobile menu, <code>aria-live</code> status announcements, and visible non-obscured focus indicators (WCAG 2.4.11).</li>
+        <li><strong>Touch targets &amp; zoom reflow:</strong> Interactive controls meet or exceed a <code>44&times;44px</code> minimum target size (WCAG 2.5.8). Pages reflow cleanly at 200% zoom and 320px CSS width without horizontal scrolling.</li>
+        <li><strong>Reduced motion &amp; accessible forms:</strong> Respects <code>prefers-reduced-motion</code>, preserves standard <code>autocomplete</code> tokens (WCAG 3.3.7), and allows password pasting and password managers (WCAG 3.3.8).</li>
+      </ul>
+
+      <h2>Ongoing Testing &amp; Continuous Improvement</h2>
+      <p>
+        Every theme update passes automated linting (<code>@shopify/theme-check</code>) and browser-based WCAG 2.2 AA
+        testing (<code>Playwright</code> + <code>@axe-core/playwright</code>) targeting our homepage, collections, product
+        detail pages, Cart Drawer, buying guides, and this Accessibility Statement. We pair automated checks with manual
+        keyboard navigation and screen-reader walkthroughs (NVDA, VoiceOver).
+      </p>
+
+      <h2>Third-Party Integrations</h2>
+      <p>
+        Occasionally, optional third-party apps (such as customer review displays or payment checkout modules) render
+        embedded content inside our storefront. Where supported, we wrap those integrations inside labeled accessible
+        regions with high-contrast and focus-visible overrides. If you encounter an accessibility barrier inside an
+        embedded component, please let us know so we can provide an alternative and remediate with the vendor.
+      </p>
+
+      <h2>Feedback &amp; Direct Support</h2>
+      <p>
+        If you experience difficulty accessing any page, product detail, or feature on Pet Supply USA — or would like to
+        request assistance placing an order — please contact our Accessibility Coordinator directly:
+      </p>
+      <ul>
+        <li>
+          <strong>ADA / Accessibility Coordinator:</strong>
+          <a href="mailto:{{ settings.accessibility_email | default: 'accessibility@petssupplyusa.com' }}">
+            {{ settings.accessibility_email | default: 'accessibility@petssupplyusa.com' }}
+          </a>
+        </li>
+        <li>
+          <strong>Customer Support:</strong>
+          <a href="mailto:{{ settings.support_email | default: 'support@petssupplyusa.com' }}">
+            {{ settings.support_email | default: 'support@petssupplyusa.com' }}
+          </a>
+        </li>
+        <li>
+          <strong>Response SLA:</strong> We acknowledge and respond to accessibility inquiries within
+          <strong>2 business days</strong>.
+        </li>
+      </ul>
+      <p>
+        When reaching out, sharing the page URL, the device or assistive technology used, and a brief description of the
+        issue helps us resolve barriers as quickly as possible.
+      </p>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Accessibility Statement",
+  "settings": [
+    {
+      "type": "text",
+      "id": "last_reviewed",
+      "label": "Last reviewed date",
+      "default": "December 2026"
+    }
+  ]
+}
+{% endschema %}

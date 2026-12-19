@@ -1,0 +1,25 @@
+{%- comment -%}
+  Accessible Third-Party App Sandbox Wrapper
+  Isolates reviews, newsletter widgets, or chat mounts inside a semantic
+  labeled region with global focus-visible and contrast overrides (base.css).
+  Usage:
+  {% render 'accessible-app-wrapper',
+    wrapper_id: 'ProductReviewsRegion',
+    region_label: 'Customer Reviews',
+    heading: 'Customer Reviews',
+    content: captured_html
+  %}
+{%- endcomment -%}
+{%- assign safe_id = wrapper_id | default: 'AccessibleAppRegion' -%}
+{%- assign safe_label = region_label | default: 'Additional Store Feature' -%}
+<section
+  id="{{ safe_id | escape }}"
+  class="accessible-app-wrapper"
+  role="region"
+  aria-label="{{ safe_label | escape }}"
+>
+  {%- if heading != blank -%}
+    <h2 style="margin-top: 0;">{{ heading | escape }}</h2>
+  {%- endif -%}
+  {{ content }}
+</section>
