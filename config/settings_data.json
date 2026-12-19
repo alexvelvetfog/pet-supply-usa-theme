@@ -1,0 +1,23 @@
+{
+  "current": {
+    "color_bg_page": "#F8FAFC",
+    "color_bg_card": "#FFFFFF",
+    "color_text_primary": "#0F2537",
+    "color_text_secondary": "#334155",
+    "color_brand_primary": "#1D4ED8",
+    "color_cta_primary": "#C2410C",
+    "color_cta_hover": "#9A3412",
+    "color_accent_badge": "#15803D",
+    "color_focus_ring": "#0F2537",
+    "color_focus_halo_dark": "#FACC15",
+    "canonical_domain": "https://petssupplyusa.com",
+    "brand_name": "Pet Supply USA",
+    "support_email": "support@petssupplyusa.com",
+    "accessibility_email": "accessibility@petssupplyusa.com",
+    "promo_code": "WELCOME10",
+    "return_window_days": 30,
+    "free_shipping_threshold": 49,
+    "enable_cart_drawer": true,
+    "show_cart_note": true
+  }
+}

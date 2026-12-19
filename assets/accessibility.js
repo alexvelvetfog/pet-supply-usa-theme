@@ -1,0 +1,243 @@
+/* ==========================================================================
+   Pet Supply USA — Native Accessibility Core (Zero Overlays)
+   Focus trap, Escape handling, aria-live announcements, sticky header offset,
+   Trust Bar dismiss, and Dog/Cat pathway toggle.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var FOCUSABLE_SELECTOR = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled]):not([type="hidden"])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])'
+  ].join(',');
+
+  function getFocusable(container) {
+    return Array.prototype.slice.call(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(function (el) {
+      return !el.hasAttribute('hidden') && el.offsetParent !== null;
+    });
+  }
+
+  function announce(message) {
+    var region = document.getElementById('CartLiveRegion');
+    if (!region || !message) return;
+    region.textContent = '';
+    window.setTimeout(function () {
+      region.textContent = message;
+    }, 30);
+  }
+
+  function createFocusTrap(dialogEl, options) {
+    var opts = options || {};
+    var backdropEl = opts.backdrop || null;
+    var triggerEl = null;
+    var isOpen = false;
+    var onKeyDownBound = null;
+
+    function setBackgroundInert(inertState) {
+      var targets = document.querySelectorAll('.site-header-wrapper, #MainContent, .site-footer, .sticky-atc');
+      targets.forEach(function (el) {
+        if (el.contains(dialogEl)) return;
+        if (inertState) {
+          el.setAttribute('inert', '');
+          el.setAttribute('aria-hidden', 'true');
+        } else {
+          el.removeAttribute('inert');
+          el.removeAttribute('aria-hidden');
+        }
+      });
+    }
+
+    function open(trigger) {
+      if (isOpen) return;
+      isOpen = true;
+      triggerEl = trigger || document.activeElement;
+      if (triggerEl && triggerEl.hasAttribute('aria-expanded')) {
+        triggerEl.setAttribute('aria-expanded', 'true');
+      }
+
+      if (backdropEl) backdropEl.hidden = false;
+      dialogEl.hidden = false;
+      setBackgroundInert(true);
+
+      onKeyDownBound = function (event) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          close();
+          return;
+        }
+        if (event.key !== 'Tab') return;
+
+        var focusables = getFocusable(dialogEl);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          dialogEl.focus();
+          return;
+        }
+
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+
+        if (event.shiftKey) {
+          if (document.activeElement === first || !dialogEl.contains(document.activeElement)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last || !dialogEl.contains(document.activeElement)) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      };
+
+      document.addEventListener('keydown', onKeyDownBound);
+
+      var initialFocus = opts.initialFocus || dialogEl.querySelector('[data-autofocus]') || getFocusable(dialogEl)[0] || dialogEl;
+      window.requestAnimationFrame(function () {
+        if (initialFocus && typeof initialFocus.focus === 'function') {
+          initialFocus.focus();
+        }
+      });
+
+      if (typeof opts.onOpen === 'function') opts.onOpen();
+    }
+
+    function close() {
+      if (!isOpen) return;
+      isOpen = false;
+      dialogEl.hidden = true;
+      if (backdropEl) backdropEl.hidden = true;
+      setBackgroundInert(false);
+
+      if (onKeyDownBound) {
+        document.removeEventListener('keydown', onKeyDownBound);
+        onKeyDownBound = null;
+      }
+
+      if (triggerEl) {
+        if (triggerEl.hasAttribute && triggerEl.hasAttribute('aria-expanded')) {
+          triggerEl.setAttribute('aria-expanded', 'false');
+        }
+        if (typeof triggerEl.focus === 'function') {
+          triggerEl.focus();
+        }
+      }
+
+      if (typeof opts.onClose === 'function') opts.onClose();
+    }
+
+    if (backdropEl) {
+      backdropEl.addEventListener('click', close);
+    }
+
+    dialogEl.querySelectorAll('[data-drawer-close]').forEach(function (btn) {
+      btn.addEventListener('click', close);
+    });
+
+    return {
+      open: open,
+      close: close,
+      isOpen: function () { return isOpen; }
+    };
+  }
+
+  function syncHeaderHeight() {
+    var wrapper = document.querySelector('.site-header-wrapper');
+    if (!wrapper) return;
+
+    function update() {
+      var h = Math.ceil(wrapper.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty('--header-height', h + 'px');
+      }
+    }
+
+    update();
+    if ('ResizeObserver' in window) {
+      var ro = new ResizeObserver(update);
+      ro.observe(wrapper);
+    } else {
+      window.addEventListener('resize', update);
+    }
+  }
+
+  function initTrustBar() {
+    var bar = document.querySelector('[data-trust-bar]');
+    if (!bar) return;
+
+    try {
+      if (window.sessionStorage.getItem('psu_trust_bar_dismissed') === '1') {
+        bar.hidden = true;
+        return;
+      }
+    } catch (e) {
+      /* ignore storage errors */
+    }
+
+    var btn = bar.querySelector('[data-trust-bar-dismiss]');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      bar.hidden = true;
+      try {
+        window.sessionStorage.setItem('psu_trust_bar_dismissed', '1');
+      } catch (e) {
+        /* ignore storage errors */
+      }
+      syncHeaderHeight();
+      announce('Announcement bar dismissed.');
+    });
+  }
+
+  function initMobileMenu() {
+    var drawer = document.getElementById('MobileMenuDrawer');
+    var backdrop = document.getElementById('MobileMenuBackdrop');
+    var trigger = document.querySelector('[data-mobile-menu-open]');
+    if (!drawer || !trigger) return;
+
+    var trap = createFocusTrap(drawer, { backdrop: backdrop });
+    trigger.addEventListener('click', function () {
+      trap.open(trigger);
+    });
+  }
+
+  function initPetPathwayToggle() {
+    var container = document.querySelector('[data-pet-pathway]');
+    if (!container) return;
+
+    var buttons = container.querySelectorAll('[data-pet-toggle]');
+    var cards = container.querySelectorAll('[data-pet-card]');
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var selected = btn.getAttribute('data-pet-toggle');
+        buttons.forEach(function (b) {
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+        });
+        cards.forEach(function (card) {
+          var kind = card.getAttribute('data-pet-card');
+          var show = selected === 'all' || kind === selected;
+          card.hidden = !show;
+          card.classList.toggle('pathway-card--highlighted', selected !== 'all' && kind === selected);
+        });
+        announce('Showing ' + (selected === 'all' ? 'dog and cat' : selected) + ' shopping pathways.');
+      });
+    });
+  }
+
+  window.PetSupplyA11y = {
+    announce: announce,
+    createFocusTrap: createFocusTrap,
+    syncHeaderHeight: syncHeaderHeight
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    syncHeaderHeight();
+    initTrustBar();
+    initMobileMenu();
+    initPetPathwayToggle();
+  });
+})();

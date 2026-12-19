@@ -1,0 +1,165 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "Pet Supply USA OS 2.0",
+    "theme_version": "1.0.0",
+    "theme_author": "Pet Supply USA",
+    "theme_documentation_url": "https://petssupplyusa.com/pages/accessibility",
+    "theme_support_url": "mailto:support@petssupplyusa.com"
+  },
+  {
+    "name": "t:settings_schema.colors.name",
+    "settings": [
+      {
+        "type": "header",
+        "content": "t:settings_schema.colors.settings.header__surface.content"
+      },
+      {
+        "type": "color",
+        "id": "color_bg_page",
+        "label": "t:settings_schema.colors.settings.color_bg_page.label",
+        "default": "#F8FAFC"
+      },
+      {
+        "type": "color",
+        "id": "color_bg_card",
+        "label": "t:settings_schema.colors.settings.color_bg_card.label",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "header",
+        "content": "t:settings_schema.colors.settings.header__text.content"
+      },
+      {
+        "type": "color",
+        "id": "color_text_primary",
+        "label": "t:settings_schema.colors.settings.color_text_primary.label",
+        "default": "#0F2537"
+      },
+      {
+        "type": "color",
+        "id": "color_text_secondary",
+        "label": "t:settings_schema.colors.settings.color_text_secondary.label",
+        "default": "#334155"
+      },
+      {
+        "type": "header",
+        "content": "t:settings_schema.colors.settings.header__brand.content"
+      },
+      {
+        "type": "color",
+        "id": "color_brand_primary",
+        "label": "t:settings_schema.colors.settings.color_brand_primary.label",
+        "default": "#1D4ED8"
+      },
+      {
+        "type": "color",
+        "id": "color_cta_primary",
+        "label": "t:settings_schema.colors.settings.color_cta_primary.label",
+        "default": "#C2410C"
+      },
+      {
+        "type": "color",
+        "id": "color_cta_hover",
+        "label": "t:settings_schema.colors.settings.color_cta_hover.label",
+        "default": "#9A3412"
+      },
+      {
+        "type": "color",
+        "id": "color_accent_badge",
+        "label": "t:settings_schema.colors.settings.color_accent_badge.label",
+        "default": "#15803D"
+      },
+      {
+        "type": "header",
+        "content": "t:settings_schema.colors.settings.header__focus.content"
+      },
+      {
+        "type": "color",
+        "id": "color_focus_ring",
+        "label": "t:settings_schema.colors.settings.color_focus_ring.label",
+        "default": "#0F2537"
+      },
+      {
+        "type": "color",
+        "id": "color_focus_halo_dark",
+        "label": "t:settings_schema.colors.settings.color_focus_halo_dark.label",
+        "default": "#FACC15"
+      }
+    ]
+  },
+  {
+    "name": "t:settings_schema.store_seo.name",
+    "settings": [
+      {
+        "type": "text",
+        "id": "canonical_domain",
+        "label": "t:settings_schema.store_seo.settings.canonical_domain.label",
+        "default": "https://petssupplyusa.com"
+      },
+      {
+        "type": "text",
+        "id": "brand_name",
+        "label": "t:settings_schema.store_seo.settings.brand_name.label",
+        "default": "Pet Supply USA"
+      },
+      {
+        "type": "text",
+        "id": "support_email",
+        "label": "t:settings_schema.store_seo.settings.support_email.label",
+        "default": "support@petssupplyusa.com"
+      },
+      {
+        "type": "text",
+        "id": "accessibility_email",
+        "label": "t:settings_schema.store_seo.settings.accessibility_email.label",
+        "default": "accessibility@petssupplyusa.com"
+      },
+      {
+        "type": "text",
+        "id": "promo_code",
+        "label": "t:settings_schema.store_seo.settings.promo_code.label",
+        "default": "WELCOME10"
+      },
+      {
+        "type": "number",
+        "id": "return_window_days",
+        "label": "t:settings_schema.store_seo.settings.return_window_days.label",
+        "default": 30
+      },
+      {
+        "type": "number",
+        "id": "free_shipping_threshold",
+        "label": "t:settings_schema.store_seo.settings.free_shipping_threshold.label",
+        "default": 49
+      },
+      {
+        "type": "image_picker",
+        "id": "social_share_image",
+        "label": "t:settings_schema.store_seo.settings.social_share_image.label"
+      },
+      {
+        "type": "image_picker",
+        "id": "brand_logo",
+        "label": "t:settings_schema.store_seo.settings.brand_logo.label"
+      }
+    ]
+  },
+  {
+    "name": "t:settings_schema.cart.name",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "enable_cart_drawer",
+        "label": "t:settings_schema.cart.settings.enable_cart_drawer.label",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "show_cart_note",
+        "label": "t:settings_schema.cart.settings.show_cart_note.label",
+        "default": true
+      }
+    ]
+  }
+]

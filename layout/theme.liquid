@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code | default: 'en' }}">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="{{ settings.color_text_primary | default: '#0F2537' }}">
+
+    {% render 'seo-meta' %}
+    {% render 'seo-json-ld' %}
+
+    {{ content_for_header }}
+
+    <style>
+      :root {
+        --color-bg-page: {{ settings.color_bg_page | default: '#F8FAFC' }};
+        --color-bg-card: {{ settings.color_bg_card | default: '#FFFFFF' }};
+        --color-text-primary: {{ settings.color_text_primary | default: '#0F2537' }};
+        --color-text-secondary: {{ settings.color_text_secondary | default: '#334155' }};
+        --color-brand-primary: {{ settings.color_brand_primary | default: '#1D4ED8' }};
+        --color-cta-primary: {{ settings.color_cta_primary | default: '#C2410C' }};
+        --color-cta-hover: {{ settings.color_cta_hover | default: '#9A3412' }};
+        --color-accent-badge: {{ settings.color_accent_badge | default: '#15803D' }};
+        --color-focus-ring: {{ settings.color_focus_ring | default: '#0F2537' }};
+        --color-focus-halo-dark: {{ settings.color_focus_halo_dark | default: '#FACC15' }};
+      }
+    </style>
+
+    <link rel="stylesheet" href="{{ 'base.css' | asset_url }}">
+    <script src="{{ 'accessibility.js' | asset_url }}" defer></script>
+    <script src="{{ 'cart-drawer.js' | asset_url }}" defer></script>
+  </head>
+
+  <body class="template-{{ template.name | handle }}">
+    <a class="skip-to-content-link" href="#MainContent">
+      {{ 'accessibility.skip_to_text' | t }}
+    </a>
+
+    <div class="site-header-wrapper">
+      {% sections 'header-group' %}
+    </div>
+
+    <main id="MainContent" class="main-content" role="main" tabindex="-1">
+      {{ content_for_layout }}
+    </main>
+
+    {% sections 'footer-group' %}
+
+    {% render 'cart-drawer' %}
+
+    <div
+      id="CartLiveRegion"
+      class="visually-hidden"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
+
+    <script>
+      window.PetSupplyRoutes = {
+        cart_url: '{{ routes.cart_url }}',
+        cart_add_url: '{{ routes.cart_add_url }}.js',
+        cart_change_url: '{{ routes.cart_change_url }}.js',
+        cart_js_url: '{{ routes.cart_url }}.js',
+        currency: '{{ cart.currency.iso_code | default: "USD" }}'
+      };
+    </script>
+  </body>
+</html>

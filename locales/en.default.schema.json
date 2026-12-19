@@ -1,0 +1,44 @@
+{
+  "settings_schema": {
+    "colors": {
+      "name": "Colors (WCAG 2.2 AA Locked)",
+      "settings": {
+        "header__surface": { "content": "Surface Colors" },
+        "color_bg_page": { "label": "Page Background" },
+        "color_bg_card": { "label": "Card Background" },
+        "header__text": { "content": "Text Colors" },
+        "color_text_primary": { "label": "Primary Text (Deep Navy)" },
+        "color_text_secondary": { "label": "Secondary Text (Slate)" },
+        "header__brand": { "content": "Brand & Conversion Colors" },
+        "color_brand_primary": { "label": "Brand Primary (Trust Royal Blue)" },
+        "color_cta_primary": { "label": "Primary CTA (Burnt Orange)" },
+        "color_cta_hover": { "label": "Primary CTA Hover" },
+        "color_accent_badge": { "label": "Verified Badge Green" },
+        "header__focus": { "content": "Keyboard Focus Indicators" },
+        "color_focus_ring": { "label": "Focus Ring (Light Surfaces)" },
+        "color_focus_halo_dark": { "label": "Focus Halo (Dark Surfaces)" }
+      }
+    },
+    "store_seo": {
+      "name": "Store Identity, SEO & GEO",
+      "settings": {
+        "canonical_domain": { "label": "Canonical Production Domain" },
+        "brand_name": { "label": "Brand Name" },
+        "support_email": { "label": "Customer Support Email" },
+        "accessibility_email": { "label": "Accessibility Coordinator Email" },
+        "promo_code": { "label": "Featured Promo Code" },
+        "return_window_days": { "label": "Return Window (Days)" },
+        "free_shipping_threshold": { "label": "Free Shipping Threshold (USD)" },
+        "social_share_image": { "label": "Default Social Share Image" },
+        "brand_logo": { "label": "Brand Logo" }
+      }
+    },
+    "cart": {
+      "name": "Cart Drawer",
+      "settings": {
+        "enable_cart_drawer": { "label": "Enable slide-out accessible cart drawer" },
+        "show_cart_note": { "label": "Show order note field" }
+      }
+    }
+  }
+}

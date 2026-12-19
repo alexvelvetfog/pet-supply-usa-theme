@@ -1,0 +1,16 @@
+{
+  "type": "footer",
+  "name": "Footer Group",
+  "sections": {
+    "footer": {
+      "type": "footer",
+      "settings": {
+        "show_newsletter": true,
+        "newsletter_heading": "Get pet care guides & 10% off your first order"
+      }
+    }
+  },
+  "order": [
+    "footer"
+  ]
+}

@@ -1,0 +1,183 @@
+<header class="site-header" role="banner">
+  <div class="container site-header__inner">
+    <button
+      type="button"
+      class="icon-btn mobile-menu-toggle"
+      data-mobile-menu-open
+      aria-controls="MobileMenuDrawer"
+      aria-expanded="false"
+      aria-label="{{ 'accessibility.open_menu' | t }}"
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+
+    <a href="{{ routes.root_url }}" class="site-header__brand">
+      {%- if settings.brand_logo != blank -%}
+        {{ settings.brand_logo | image_url: width: 220 | image_tag: alt: settings.brand_name, width: 160, height: 40, loading: 'eager' }}
+      {%- else -%}
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" style="color: var(--color-cta-primary); flex-shrink: 0;">
+          <circle cx="7" cy="9" r="2.2"></circle>
+          <circle cx="12" cy="6.5" r="2.2"></circle>
+          <circle cx="17" cy="9" r="2.2"></circle>
+          <path d="M12 11c-3.5 0-6 2.8-6 5.5 0 1.8 1.5 3 3.5 3 1 0 1.8-.4 2.5-.4s1.5.4 2.5.4c2 0 3.5-1.2 3.5-3 0-2.7-2.5-5.5-6-5.5z"></path>
+        </svg>
+        <span>{{ settings.brand_name | default: 'Pet Supply USA' }}</span>
+      {%- endif -%}
+    </a>
+
+    {%- if section.settings.show_search -%}
+      <form action="{{ routes.search_url }}" method="get" role="search" class="site-header__search">
+        <label for="HeaderSearchInput" class="visually-hidden">{{ 'general.search.search' | t }}</label>
+        <input
+          id="HeaderSearchInput"
+          type="search"
+          name="q"
+          class="site-header__search-input"
+          placeholder="{{ 'general.search.placeholder' | t }}"
+          value="{{ search.terms | escape }}"
+          autocomplete="off"
+        >
+        <input type="hidden" name="options[prefix]" value="last">
+        <button type="submit" class="btn btn--primary">
+          <span>{{ 'general.search.submit' | t }}</span>
+        </button>
+      </form>
+    {%- endif -%}
+
+    <div class="site-header__actions">
+      {%- if shop.customer_accounts_enabled -%}
+        <a
+          href="{% if customer %}{{ routes.account_url }}{% else %}{{ routes.account_login_url }}{% endif %}"
+          class="icon-btn"
+          aria-label="{% if customer %}Your account{% else %}Sign in{% endif %}"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c1.5-4 14.5-4 16 0"></path>
+          </svg>
+        </a>
+      {%- endif -%}
+
+      <button
+        type="button"
+        class="cart-trigger"
+        data-cart-drawer-open
+        aria-controls="CartDrawer"
+        aria-expanded="false"
+        aria-label="{{ 'accessibility.open_cart' | t }}, {{ 'sections.cart.item_count' | t: count: cart.item_count }}"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
+          <circle cx="9" cy="20" r="1.5"></circle>
+          <circle cx="18" cy="20" r="1.5"></circle>
+          <path d="M2 3h3l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"></path>
+        </svg>
+        <span>Cart</span>
+        <span class="cart-trigger__count" data-cart-count>{{ cart.item_count }}</span>
+      </button>
+    </div>
+  </div>
+
+  <nav class="site-header__nav" aria-label="{{ 'accessibility.primary_navigation' | t }}">
+    <div class="container">
+      <ul class="site-header__nav-list">
+        {%- assign nav_menu = linklists[section.settings.menu] -%}
+        {%- if nav_menu and nav_menu.links.size > 0 -%}
+          {%- for link in nav_menu.links -%}
+            <li>
+              <a
+                href="{{ link.url }}"
+                class="site-header__nav-link"
+                {% if link.active %}aria-current="page"{% endif %}
+              >
+                {{ link.title | escape }}
+              </a>
+            </li>
+          {%- endfor -%}
+        {%- else -%}
+          <li><a href="/collections/dogs" class="site-header__nav-link">Dogs</a></li>
+          <li><a href="/collections/cats" class="site-header__nav-link">Cats</a></li>
+          <li><a href="/collections/tough-chewers" class="site-header__nav-link">Tough Chewers</a></li>
+          <li><a href="/collections/calming-lick-mats" class="site-header__nav-link">Lick Mats</a></li>
+          <li><a href="/collections/washable-beds" class="site-header__nav-link">Washable Beds</a></li>
+          <li><a href="/collections/single-ingredient-treats" class="site-header__nav-link">Treats</a></li>
+          <li><a href="/collections/grooming-essentials" class="site-header__nav-link">Grooming</a></li>
+          <li><a href="/blogs/buying-guides" class="site-header__nav-link">Buying Guides</a></li>
+        {%- endif -%}
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<div id="MobileMenuBackdrop" class="drawer-backdrop" hidden></div>
+<div
+  id="MobileMenuDrawer"
+  class="drawer drawer--left"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="MobileMenuHeading"
+  tabindex="-1"
+  hidden
+>
+  <div class="drawer__header">
+    <h2 id="MobileMenuHeading" class="drawer__title">Menu</h2>
+    <button
+      type="button"
+      class="icon-btn"
+      data-drawer-close
+      data-autofocus
+      aria-label="{{ 'accessibility.close_menu' | t }}"
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+  <div class="drawer__body">
+    <nav aria-label="Mobile navigation">
+      <ul class="site-footer__list">
+        {%- if nav_menu and nav_menu.links.size > 0 -%}
+          {%- for link in nav_menu.links -%}
+            <li>
+              <a href="{{ link.url }}" class="site-header__nav-link">{{ link.title | escape }}</a>
+            </li>
+          {%- endfor -%}
+        {%- else -%}
+          <li><a href="/collections/dogs" class="site-header__nav-link">Shop Dogs</a></li>
+          <li><a href="/collections/cats" class="site-header__nav-link">Shop Cats</a></li>
+          <li><a href="/collections/tough-chewers" class="site-header__nav-link">Tough Chewers</a></li>
+          <li><a href="/collections/calming-lick-mats" class="site-header__nav-link">Calming &amp; Lick Mats</a></li>
+          <li><a href="/collections/washable-beds" class="site-header__nav-link">Washable Beds</a></li>
+          <li><a href="/collections/single-ingredient-treats" class="site-header__nav-link">Single-Ingredient Treats</a></li>
+          <li><a href="/collections/grooming-essentials" class="site-header__nav-link">Grooming Essentials</a></li>
+          <li><a href="/blogs/buying-guides" class="site-header__nav-link">Pet Buying Guides</a></li>
+          <li><a href="/pages/accessibility" class="site-header__nav-link">Accessibility Statement</a></li>
+        {%- endif -%}
+      </ul>
+    </nav>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Header",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Primary navigation menu",
+      "default": "main-menu"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_search",
+      "label": "Show header search bar",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

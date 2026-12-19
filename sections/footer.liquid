@@ -1,0 +1,119 @@
+<footer class="site-footer surface-dark" role="contentinfo">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div>
+        <h2>{{ settings.brand_name | default: 'Pet Supply USA' }}</h2>
+        <p>
+          Trusted everyday essentials for dogs and cats. Fast US shipping, curated American pet brands
+          (West Paw, Farm To Pet, Jeffers), and 30-day hassle-free returns.
+        </p>
+        <p>
+          <strong>Customer Support:</strong><br>
+          <a href="mailto:{{ settings.support_email | default: 'support@petssupplyusa.com' }}">
+            {{ settings.support_email | default: 'support@petssupplyusa.com' }}
+          </a>
+        </p>
+      </div>
+
+      <nav aria-label="Shop categories">
+        <h3>Shop by Pet &amp; Need</h3>
+        <ul class="site-footer__list">
+          <li><a href="/collections/dogs">Shop Dogs</a></li>
+          <li><a href="/collections/cats">Shop Cats</a></li>
+          <li><a href="/collections/tough-chewers">Tough Chewers</a></li>
+          <li><a href="/collections/calming-lick-mats">Calming &amp; Lick Mats</a></li>
+          <li><a href="/collections/washable-beds">Washable Beds</a></li>
+          <li><a href="/collections/single-ingredient-treats">Single-Ingredient Treats</a></li>
+          <li><a href="/collections/grooming-essentials">Grooming Essentials</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Resources and accessibility">
+        <h3>Resources &amp; Policies</h3>
+        <ul class="site-footer__list">
+          <li><a href="/blogs/buying-guides">18 Pet Buying Guides</a></li>
+          <li><a href="/pages/accessibility">Accessibility Statement (WCAG 2.2 AA)</a></li>
+          <li><a href="mailto:{{ settings.accessibility_email | default: 'accessibility@petssupplyusa.com' }}">Accessibility Coordinator</a></li>
+          <li><a href="/policies/shipping-policy">Shipping Policy</a></li>
+          <li><a href="/policies/refund-policy">Returns &amp; Refunds</a></li>
+          <li><a href="/policies/privacy-policy">Privacy Policy</a></li>
+        </ul>
+      </nav>
+
+      {%- if section.settings.show_newsletter -%}
+        <div>
+          <h3>{{ section.settings.newsletter_heading | default: 'Get pet care guides & 10% off' }}</h3>
+          {%- form 'customer', id: 'FooterNewsletterForm' -%}
+            <input type="hidden" name="contact[tags]" value="newsletter">
+            {%- if form.posted_successfully? -%}
+              <p class="form-success" role="status">{{ 'sections.footer.newsletter_success' | t }}</p>
+            {%- endif -%}
+            {%- if form.errors -%}
+              <div class="form-alert" role="alert">
+                {{ form.errors | default_errors }}
+              </div>
+            {%- endif -%}
+            <div class="form-field">
+              <label for="FooterNewsletterName" class="form-label">{{ 'sections.footer.newsletter_name_label' | t }}</label>
+              <input
+                id="FooterNewsletterName"
+                type="text"
+                name="contact[first_name]"
+                class="form-input"
+                autocomplete="given-name"
+                placeholder="Alex"
+              >
+            </div>
+            <div class="form-field">
+              <label for="FooterNewsletterEmail" class="form-label">{{ 'sections.footer.newsletter_email_label' | t }}</label>
+              <input
+                id="FooterNewsletterEmail"
+                type="email"
+                name="contact[email]"
+                class="form-input"
+                autocomplete="email"
+                inputmode="email"
+                required
+                aria-required="true"
+                placeholder="you@example.com"
+              >
+            </div>
+            <button type="submit" class="btn btn--cta btn--full">
+              {{ 'sections.footer.newsletter_submit' | t }}
+            </button>
+          {%- endform -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <div class="site-footer__bottom">
+      <p class="mb-0">&copy; {{ 'now' | date: '%Y' }} {{ settings.brand_name | default: 'Pet Supply USA' }}. All rights reserved.</p>
+      <p class="mb-0">
+        Committed to <a href="/pages/accessibility">WCAG 2.2 Level AA Accessibility</a> &middot;
+        <a href="mailto:{{ settings.accessibility_email | default: 'accessibility@petssupplyusa.com' }}">
+          {{ settings.accessibility_email | default: 'accessibility@petssupplyusa.com' }}
+        </a>
+      </p>
+    </div>
+  </div>
+</footer>
+
+{% schema %}
+{
+  "name": "Footer",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_newsletter",
+      "label": "Show newsletter signup form",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "newsletter_heading",
+      "label": "Newsletter heading",
+      "default": "Get pet care guides & 10% off your first order"
+    }
+  ]
+}
+{% endschema %}
