@@ -70,7 +70,9 @@
 
 <title>{{ seo_title_text | strip | escape }}</title>
 <meta name="description" content="{{ seo_desc | strip_html | strip_newlines | truncate: 160 | escape }}">
+{% # theme-check-disable RemoteAsset %}
 <link rel="canonical" href="{{ clean_canonical_url }}">
+{% # theme-check-enable RemoteAsset %}
 {%- if is_noindex -%}
 <meta name="robots" content="noindex, follow">
 {%- endif -%}

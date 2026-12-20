@@ -7,7 +7,7 @@ const BANNED_OVERLAYS = /accessibe|userway|audioeye|equalweb|acsbapp/i;
 const TARGET_ROUTES = [
   { name: 'Home', path: '/' },
   { name: 'Collection', path: '/collections/dogs' },
-  { name: 'PDP', path: '/products/west-paw-toppl' },
+  { name: 'PDP', path: '/products/toppl' },
   { name: 'Buying Guide Article', path: '/blogs/buying-guides/best-dog-toys-for-tough-chewers' },
   { name: 'Accessibility Statement', path: '/pages/accessibility' },
   { name: 'Customer Login', path: '/account/login' },

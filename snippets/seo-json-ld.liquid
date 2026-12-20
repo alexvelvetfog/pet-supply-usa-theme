@@ -241,12 +241,14 @@
   "@type": "FAQPage",
   "mainEntity": [
     {%- for faq_item in article.metafields.guides.faq.value -%}
+    {%- assign faq_q = faq_item.question.value | default: faq_item.question -%}
+    {%- assign faq_a = faq_item.answer.value | default: faq_item.answer -%}
     {
       "@type": "Question",
-      "name": {{ faq_item.question | json }},
+      "name": {{ faq_q | json }},
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": {{ faq_item.answer | strip_html | json }}
+        "text": {{ faq_a | strip_html | json }}
       }
     }{% unless forloop.last %},{% endunless %}
     {%- endfor -%}

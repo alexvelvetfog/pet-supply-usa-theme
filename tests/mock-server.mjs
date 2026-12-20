@@ -102,7 +102,7 @@ function renderShell({ title, bodyClass, mainHtml, jsonLd, canonical }) {
       <div class="cart-item" data-cart-line="1">
         <div class="cart-item__img" aria-hidden="true"></div>
         <div>
-          <a href="/products/west-paw-toppl" class="cart-item__title">West Paw Toppl Treat Toy</a>
+          <a href="/products/toppl" class="cart-item__title">West Paw Toppl Fillable Dog Puzzle Toy</a>
           <p class="mb-0"><strong>$22.95</strong></p>
           <div class="cart-item__controls">
             <div class="qty-stepper">
@@ -193,13 +193,13 @@ const routes = {
       </div>
       <ul class="product-grid">
         <li><article class="product-card">
-          <a href="/products/west-paw-toppl" class="product-card__media" tabindex="-1" aria-hidden="true">
+          <a href="/products/toppl" class="product-card__media" tabindex="-1" aria-hidden="true">
             <div class="product-card__placeholder"><span>West Paw Toppl</span></div>
             <div class="product-card__badges"><span class="badge badge--verified">In Stock</span></div>
           </a>
           <div class="product-card__body">
             <span class="product-card__vendor">West Paw</span>
-            <h2 class="product-card__title"><a href="/products/west-paw-toppl">West Paw Toppl Treat Toy</a></h2>
+            <h2 class="product-card__title"><a href="/products/toppl">West Paw Toppl Fillable Dog Puzzle Toy</a></h2>
             <div class="product-card__price">$22.95</div>
             <button type="button" class="btn btn--cta btn--full">Quick Add</button>
           </div>
@@ -207,11 +207,11 @@ const routes = {
       </ul>
     </div></section>`,
   }),
-  '/products/west-paw-toppl': () => renderShell({
-    title: 'West Paw Toppl Treat Toy',
+  '/products/toppl': () => renderShell({
+    title: 'West Paw Toppl Fillable Dog Puzzle Toy',
     bodyClass: 'template-product',
-    canonical: 'https://petssupplyusa.com/products/west-paw-toppl',
-    jsonLd: { '@context': 'https://schema.org', '@type': 'Product', name: 'West Paw Toppl Treat Toy' },
+    canonical: 'https://petssupplyusa.com/products/toppl',
+    jsonLd: { '@context': 'https://schema.org', '@type': 'Product', name: 'West Paw Toppl Fillable Dog Puzzle Toy' },
     mainHtml: `<section class="section-pad"><div class="container">
       <div class="pdp-grid">
         <div class="pdp-media__main"><div class="product-card__placeholder"><span>West Paw Toppl Image</span></div></div>
@@ -248,9 +248,38 @@ const routes = {
         <table class="comparison-table">
           <caption>Top Recommended Picks</caption>
           <thead><tr><th scope="col">Product</th><th scope="col">Best For</th><th scope="col">Material</th></tr></thead>
-          <tbody><tr><th scope="row"><a href="/products/west-paw-toppl">West Paw Toppl</a></th><td>Moderate–Tough Chewers</td><td>Zogoflex</td></tr></tbody>
+          <tbody><tr><th scope="row"><a href="/products/toppl">West Paw Toppl</a></th><td>Moderate–Tough Chewers</td><td>Zogoflex</td></tr></tbody>
         </table>
       </div>
+      <section class="mt-3" aria-labelledby="GuideFaqHeading">
+        <h2 id="GuideFaqHeading">Buying Guide FAQs</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>How do you pick the best toy for tough chewers?</summary>
+            <div class="faq-item__answer"><p class="mb-0">Match toy density and size to your dog's jaw strength and always supervise first-time play.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Are Zogoflex toys dishwasher safe?</summary>
+            <div class="faq-item__answer"><p class="mb-0">Yes, West Paw Zogoflex toys are top-rack dishwasher safe for easy cleaning.</p></div>
+          </details>
+        </div>
+      </section>
+      <script type="application/ld+json">${JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: 'How do you pick the best toy for tough chewers?',
+            acceptedAnswer: { '@type': 'Answer', text: "Match toy density and size to your dog's jaw strength and always supervise first-time play." },
+          },
+          {
+            '@type': 'Question',
+            name: 'Are Zogoflex toys dishwasher safe?',
+            acceptedAnswer: { '@type': 'Answer', text: 'Yes, West Paw Zogoflex toys are top-rack dishwasher safe for easy cleaning.' },
+          },
+        ],
+      })}</script>
     </div></article>`,
   }),
   '/pages/accessibility': () => renderShell({

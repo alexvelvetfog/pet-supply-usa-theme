@@ -265,6 +265,33 @@ def check_seo_and_geo() -> None:
     else:
         fail(f"Expected 18 buying guide URLs in docs/llms.txt, found {len(guide_links)}")
 
+    guides_json = ROOT / "data/buying_guides_18.json"
+    if not guides_json.exists():
+        fail("Missing data/buying_guides_18.json")
+    else:
+        guides = json.loads(guides_json.read_text(encoding="utf-8"))
+        expected_handles = set(re.findall(r"https://petssupplyusa\.com/blogs/buying-guides/([a-z0-9-]+)", llms))
+        actual_handles = {g.get("handle", "") for g in guides}
+        bad_guides = []
+        if len(guides) != 18 or expected_handles != actual_handles:
+            bad_guides.append("handle mismatch with docs/llms.txt")
+        for g in guides:
+            wc = len(re.findall(r"\b[\w'-]+\b", g.get("quick_verdict", "")))
+            if wc < 150 or wc > 250:
+                bad_guides.append(f"{g.get('handle')}: quick_verdict {wc}w")
+            if not (3 <= len(g.get("faq", [])) <= 5):
+                bad_guides.append(f"{g.get('handle')}: faq count {len(g.get('faq', []))}")
+        if bad_guides:
+            fail(f"buying_guides_18.json validation failed: {', '.join(bad_guides)}")
+        else:
+            ok("data/buying_guides_18.json matches all 18 canonical guides (150-250w verdicts, 3-5 FAQs each)")
+
+    main_article = (ROOT / "sections/main-article.liquid").read_text(encoding="utf-8")
+    if "metafield_faqs != blank" in main_article and "elsif faq_blocks.size > 0" in main_article:
+        ok("sections/main-article.liquid guards faq-json-ld behind elsif to prevent duplicate FAQPage")
+    else:
+        fail("sections/main-article.liquid missing metafield FAQ guard against duplicate FAQPage JSON-LD")
+
 
 def check_liquid_syntax_and_locales() -> None:
     loc = json.loads((ROOT / "locales/en.default.json").read_text(encoding="utf-8"))

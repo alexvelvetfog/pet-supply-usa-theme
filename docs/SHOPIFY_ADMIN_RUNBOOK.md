@@ -1,0 +1,107 @@
+# Shopify Admin Setup & Migration Runbook — Pet Supply USA
+
+- **Origin Store:** `petssupplyusa.myshopify.com`
+- **Primary Domain:** `https://petssupplyusa.com`
+- **Theme Repo:** `https://github.com/alexvelvetfog/pet-supply-usa-theme` (`main`)
+- **Admin API Version:** `2025-01`
+
+---
+
+## 1. Create a Shopify Custom App & Configure `.env`
+
+1. In **Shopify Admin → Settings → Apps and sales channels → Develop apps**:
+   - Click **Allow custom app development** (if not yet enabled).
+   - Click **Create an app** → name it `Pet Supply USA Theme Ops`.
+2. Under **Configuration → Admin API integration → Configure**, enable these scopes:
+   - `read_products`, `write_products`
+   - `read_content`, `write_content`
+   - `read_discounts`
+   - `read_shipping`
+   - `read_legal_policies`
+   - `read_online_store_navigation`
+3. Click **Save**, then **Install app** and reveal the **Admin API access token** (`shpat_...`).
+4. Locally (never committed to Git), copy `.env.example` to `.env`:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   Paste the token after `SHOPIFY_ADMIN_TOKEN=`. Confirm `.env` is ignored by running `git status`.
+
+---
+
+## 2. Run Idempotent Setup, Audit & Guide Migration Scripts
+
+Execute in order from the repo root:
+
+```powershell
+# 1. Dry-run schema, /pages/accessibility, collections, WELCOME10, shipping & return parity
+python scripts/shopify_setup.py --dry-run
+
+# 2. Provision metafield definitions (pet_supply.*, guides.*) and /pages/accessibility
+python scripts/shopify_setup.py --apply
+
+# (Optional) Auto-create any missing core collections flagged above
+python scripts/shopify_setup.py --apply --create-missing-collections
+
+# 3. Full Admin catalog audit (checks alt text, vendor, USA Sourced tag, SKU, and pet_supply.* metafields)
+python scripts/audit_catalog.py --admin
+
+# 4. Backfill edited rows from data/catalog_backfill_template.csv
+python scripts/audit_catalog.py --backfill data/catalog_backfill_template.csv --apply
+
+# 5. Validate all 18 canonical Buying Guides & planned 301 redirects
+python scripts/migrate_buying_guides.py --dry-run
+
+# 6. Upsert all 18 Buying Guides, metafields, featured product references & legacy 301 redirects
+python scripts/migrate_buying_guides.py --apply
+```
+
+> Every script defaults to `--dry-run` and never logs your `SHOPIFY_ADMIN_TOKEN`.
+
+---
+
+## 3. Connect GitHub Theme Integration (Staging First)
+
+1. Go to **Shopify Admin → Online Store → Themes → Add theme → Connect from GitHub**.
+2. Authorize GitHub and select **`alexvelvetfog/pet-supply-usa-theme`**, branch **`main`**.
+3. Keep the newly connected theme **Unpublished** as your staging preview theme.
+4. Click **Preview** and verify:
+   - Homepage Dog/Cat pathway toggle, trust bar, featured brands, buying guide cards
+   - Collection filters & sorting
+   - PDP `pet_supply.*` callout bullets, variant radios, quantity stepper, sticky mobile ATC
+   - Cart Drawer focus trap, `Escape` close & live announcements
+   - `/pages/accessibility` renders with template **`page.accessibility`**
+   - `/blogs/buying-guides/<handle>` renders `quick_verdict`, single comparison table, inline featured products, and matching FAQ accordion + single `FAQPage` JSON-LD
+5. Only click **Publish** after live QA sign-off (Step 5 of the launch plan).
+
+---
+
+## 4. Configure Shopify Search & Discovery Storefront Filters
+
+The collection grid template (`sections/main-collection-product-grid.liquid`) renders `collection.filters` natively.
+
+1. Install/open **Shopify Search & Discovery** (free Shopify app) → **Filters**.
+2. Enable and order these storefront filters:
+   - **Availability** (`filter.v.availability`)
+   - **Brand / Vendor** (`filter.p.vendor`)
+   - **Price** (`filter.v.price`)
+   - **Pet Type** (product tag/metafield filter, e.g., `Dog`, `Cat`)
+   - **Chew Strength** (product metafield/tag filter, e.g., `Gentle`, `Moderate`, `Tough / Power Chewer`)
+3. Save and verify filters appear on `/collections/dogs` and `/collections/cats`.
+4. Verify filtered URLs (e.g., `/collections/dogs?filter.v.availability=1`) emit `<meta name="robots" content="noindex, follow">` (enforced by `snippets/seo-meta.liquid`).
+
+---
+
+## 5. Verify Promo, Shipping & Return Policy Parity
+
+Values emitted by `snippets/seo-json-ld.liquid` and `docs/llms.txt` must match live Shopify Admin settings exactly:
+
+| Setting | Required Value | Shopify Admin Location |
+|---|---|---|
+| First-order promo code | `WELCOME10` (10% off, Active) | **Discounts** |
+| Free shipping threshold | `$49.00+` USD (`$0.00` rate) | **Settings → Shipping and delivery** |
+| Standard US shipping | `$5.95` USD (orders under `$49.00`) | **Settings → Shipping and delivery** |
+| Return policy window | **30 days**, return by mail | **Settings → Policies → Return and refund policy** |
+| Support email | `support@petssupplyusa.com` | **Settings → General / Store email** |
+| Accessibility email | `accessibility@petssupplyusa.com` | **Theme Settings → Store SEO & Contact** |
+
+If you change any shipping price, threshold, or return window in Shopify Admin, update the matching values in **Theme Settings** (`free_shipping_threshold`, `return_window_days`) and `snippets/seo-json-ld.liquid` (`ship_cost`).
