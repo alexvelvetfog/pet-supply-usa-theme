@@ -168,6 +168,29 @@ const routes = {
     jsonLd: { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [] },
     mainHtml: `<section class="section-pad"><div class="container">
       <h1>Dog Supplies</h1>
+      <form method="get" action="/collections/dogs" class="filter-bar" aria-label="Filter products">
+        <div class="filter-bar__groups">
+          <details class="filter-group" open>
+            <summary class="filter-group__summary"><span>Brand</span><span class="badge badge--navy">1</span></summary>
+            <div class="filter-group__panel">
+              <fieldset class="variant-fieldset mb-0">
+                <legend class="visually-hidden">Brand</legend>
+                <ul class="filter-list">
+                  <li><label for="Filter-brand-1" class="filter-check"><input id="Filter-brand-1" type="checkbox" name="filter.p.vendor" value="West Paw" checked><span>West Paw (8)</span></label></li>
+                  <li><label for="Filter-brand-2" class="filter-check"><input id="Filter-brand-2" type="checkbox" name="filter.p.vendor" value="Farm To Pet"><span>Farm To Pet (5)</span></label></li>
+                </ul>
+              </fieldset>
+            </div>
+          </details>
+        </div>
+        <div class="filter-bar__actions">
+          <button type="submit" class="btn btn--primary">Apply Filters</button>
+          <a href="/collections/dogs" class="btn btn--secondary">Clear all filters</a>
+        </div>
+      </form>
+      <div class="active-filters" role="region" aria-label="Active filters">
+        <a href="/collections/dogs" class="filter-chip" aria-label="Remove filter: Brand: West Paw"><span>Brand: West Paw</span><span aria-hidden="true">&times;</span></a>
+      </div>
       <ul class="product-grid">
         <li><article class="product-card">
           <a href="/products/west-paw-toppl" class="product-card__media" tabindex="-1" aria-hidden="true">
@@ -238,6 +261,26 @@ const routes = {
     mainHtml: `<section class="section-pad"><div class="container"><div class="card-surface prose">
       <h1>Accessibility Statement</h1>
       <p>Pet Supply USA is committed to <strong>WCAG 2.2 Level AA</strong> conformance. Contact <a href="mailto:accessibility@petssupplyusa.com">accessibility@petssupplyusa.com</a> (response within 2 business days).</p>
+    </div></div></section>`,
+  }),
+  '/account/login': () => renderShell({
+    title: 'Sign In',
+    bodyClass: 'template-customers-login',
+    canonical: 'https://petssupplyusa.com/account/login',
+    jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Sign In' },
+    mainHtml: `<section class="section-pad"><div class="container"><div class="form-card">
+      <h1>Sign In</h1>
+      <form method="post" action="/account/login" novalidate>
+        <div class="form-field">
+          <label for="CustomerEmail" class="form-label">Email address</label>
+          <input id="CustomerEmail" type="email" name="customer[email]" class="form-input" autocomplete="email" inputmode="email" required aria-required="true">
+        </div>
+        <div class="form-field">
+          <label for="CustomerPassword" class="form-label">Password</label>
+          <input id="CustomerPassword" type="password" name="customer[password]" class="form-input" autocomplete="current-password" required aria-required="true">
+        </div>
+        <button type="submit" class="btn btn--cta btn--full">Sign In</button>
+      </form>
     </div></div></section>`,
   }),
 };

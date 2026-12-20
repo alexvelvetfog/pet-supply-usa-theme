@@ -266,6 +266,52 @@ def check_seo_and_geo() -> None:
         fail(f"Expected 18 buying guide URLs in docs/llms.txt, found {len(guide_links)}")
 
 
+def check_liquid_syntax_and_locales() -> None:
+    loc = json.loads((ROOT / "locales/en.default.json").read_text(encoding="utf-8"))
+    schema = json.loads((ROOT / "config/settings_schema.json").read_text(encoding="utf-8"))
+    setting_ids = {s["id"] for grp in schema for s in grp.get("settings", []) if "id" in s}
+
+    def has_key(data: dict, key: str) -> bool:
+        cur = data
+        for part in key.split("."):
+            if isinstance(cur, dict) and part in cur:
+                cur = cur[part]
+            else:
+                return False
+        return True
+
+    invalid_liquid_tags = []
+    missing_locale_keys = []
+    missing_settings = []
+
+    for p in sorted(ROOT.rglob("*.liquid")):
+        txt = p.read_text(encoding="utf-8")
+        for m in re.finditer(r"\{%-?\s*liquid\b(.*?)-?%\}", txt, re.S):
+            if re.search(r"^\s*(capture|endcapture|form|endform|paginate|endpaginate)\b", m.group(1), re.M):
+                invalid_liquid_tags.append(str(p.relative_to(ROOT)))
+        for m in re.finditer(r"['\"]([a-z0-9_]+(?:\.[a-z0-9_]+)+)['\"]\s*\|\s*t\b", txt):
+            if not has_key(loc, m.group(1)):
+                missing_locale_keys.append(f"{p.relative_to(ROOT)} -> {m.group(1)}")
+        for m in re.finditer(r"(?<!section\.)(?<!block\.)\bsettings\.([a-z0-9_]+)\b", txt):
+            if m.group(1) not in setting_ids:
+                missing_settings.append(f"{p.relative_to(ROOT)} -> settings.{m.group(1)}")
+
+    if invalid_liquid_tags:
+        fail(f"Forbidden block tags inside {{% liquid %}}: {', '.join(invalid_liquid_tags)}")
+    else:
+        ok("Zero forbidden capture/form/paginate tags inside {% liquid %} blocks")
+
+    if missing_locale_keys:
+        fail(f"Missing locale keys in en.default.json: {', '.join(missing_locale_keys)}")
+    else:
+        ok("All translation keys referenced in Liquid resolve in locales/en.default.json")
+
+    if missing_settings:
+        fail(f"Undefined global settings referenced: {', '.join(missing_settings)}")
+    else:
+        ok("All global settings.<id> references exist in config/settings_schema.json")
+
+
 def check_required_deliverables() -> None:
     required = [
         ".github/workflows/ci-quality-gate.yml",
@@ -276,8 +322,20 @@ def check_required_deliverables() -> None:
         "tests/mock-server.mjs",
         "docs/CLOUDFLARE_SHOPIFY_SETUP.md",
         "docs/llms.txt",
+        "layout/password.liquid",
+        "templates/password.json",
+        "templates/gift_card.liquid",
+        "templates/customers/account.json",
+        "templates/customers/order.json",
+        "templates/customers/activate_account.json",
+        "templates/customers/reset_password.json",
+        "templates/customers/login.json",
+        "templates/customers/register.json",
+        "templates/customers/addresses.json",
         "templates/page.accessibility.json",
         "sections/accessibility-statement.liquid",
+        "sections/trusted-brands.liquid",
+        "sections/featured-guides.liquid",
         "snippets/accessible-app-wrapper.liquid",
         "snippets/cart-drawer.liquid",
         "assets/cart-drawer.js",
@@ -288,7 +346,13 @@ def check_required_deliverables() -> None:
     if missing:
         fail(f"Missing required files: {', '.join(missing)}")
     else:
-        ok(f"All {len(required)} required CI, QA, accessibility, and documentation deliverables exist")
+        ok(f"All {len(required)} required OS 2.0, CI, QA, accessibility, and documentation deliverables exist")
+
+    ci_yml = (ROOT / ".github/workflows/ci-quality-gate.yml").read_text(encoding="utf-8")
+    if not (ROOT / "package-lock.json").exists() and ("npm ci" in ci_yml or "cache: 'npm'" in ci_yml):
+        fail("CI workflow uses `npm ci` or `cache: 'npm'` without a committed package-lock.json")
+    else:
+        ok("CI workflow npm install configuration matches repository lockfile state")
 
     cf_doc = (ROOT / "docs/CLOUDFLARE_SHOPIFY_SETUP.md").read_text(encoding="utf-8")
     for token in ("23.227.38.65", "shops.myshopify.com", "DNS Only", "support@petssupplyusa.com", "accessibility@petssupplyusa.com", "GPTBot", "PerplexityBot"):
@@ -300,6 +364,7 @@ def check_required_deliverables() -> None:
 def main() -> int:
     check_json_files()
     check_liquid_schemas_and_refs()
+    check_liquid_syntax_and_locales()
     check_balanced_liquid_tags()
     check_contrast_tokens()
     check_no_overlays()

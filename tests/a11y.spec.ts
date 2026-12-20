@@ -10,6 +10,7 @@ const TARGET_ROUTES = [
   { name: 'PDP', path: '/products/west-paw-toppl' },
   { name: 'Buying Guide Article', path: '/blogs/buying-guides/best-dog-toys-for-tough-chewers' },
   { name: 'Accessibility Statement', path: '/pages/accessibility' },
+  { name: 'Customer Login', path: '/account/login' },
 ];
 
 for (const route of TARGET_ROUTES) {
@@ -97,4 +98,33 @@ test('Cart Drawer traps focus, passes axe-core, closes on Escape, and restores f
   await expect(drawer).toBeHidden();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(trigger).toBeFocused();
+});
+
+test('Collection faceted filter controls meet 44x44px target size (WCAG 2.5.8)', async ({ page }) => {
+  await page.goto('/collections/dogs', { waitUntil: 'networkidle' });
+
+  const smallFilterTargets = await page
+    .locator('.filter-group__summary:visible, .filter-check:visible, .filter-chip:visible')
+    .evaluateAll((els) =>
+      els
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { text: el.textContent?.trim(), w: r.width, h: r.height };
+        })
+        .filter((el) => el.w < 43.5 || el.h < 43.5)
+    );
+  expect(smallFilterTargets).toEqual([]);
+});
+
+test('Customer Login preserves autocomplete tokens and permits password paste (WCAG 3.3.7/3.3.8)', async ({ page }) => {
+  await page.goto('/account/login', { waitUntil: 'networkidle' });
+
+  const emailInput = page.locator('input[type="email"]');
+  const passwordInput = page.locator('input[type="password"]');
+
+  await expect(emailInput).toHaveAttribute('autocomplete', 'email');
+  await expect(passwordInput).toHaveAttribute('autocomplete', 'current-password');
+
+  const onPaste = await passwordInput.getAttribute('onpaste');
+  expect(onPaste).toBeNull();
 });
