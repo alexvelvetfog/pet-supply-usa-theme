@@ -1,0 +1,58 @@
+<section class="section-pad" aria-labelledby="ActivateAccountHeading">
+  <div class="container">
+    <div class="form-card">
+      <h1 id="ActivateAccountHeading">{{ 'customer.activate_account.title' | t }}</h1>
+      <p>{{ 'customer.activate_account.subtext' | t }}</p>
+
+      {%- form 'activate_customer_password' -%}
+        {%- if form.errors -%}
+          <div class="form-alert" role="alert">
+            {{ form.errors | default_errors }}
+          </div>
+        {%- endif -%}
+
+        <div class="form-field">
+          <label for="ActivatePassword" class="form-label">{{ 'customer.activate_account.password' | t }}</label>
+          <input
+            type="password"
+            name="customer[password]"
+            id="ActivatePassword"
+            class="form-input"
+            autocomplete="new-password"
+            required
+            aria-required="true"
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="ActivatePasswordConfirm" class="form-label">{{ 'customer.activate_account.password_confirm' | t }}</label>
+          <input
+            type="password"
+            name="customer[password_confirmation]"
+            id="ActivatePasswordConfirm"
+            class="form-input"
+            autocomplete="new-password"
+            required
+            aria-required="true"
+          >
+        </div>
+
+        <div style="display: grid; gap: 0.5rem;">
+          <button type="submit" class="btn btn--cta btn--full">
+            {{ 'customer.activate_account.submit' | t }}
+          </button>
+          <button type="submit" name="decline" class="btn btn--secondary btn--full">
+            {{ 'customer.activate_account.cancel' | t }}
+          </button>
+        </div>
+      {%- endform -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Activate Customer Account",
+  "settings": []
+}
+{% endschema %}

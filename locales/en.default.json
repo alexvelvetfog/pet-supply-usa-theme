@@ -27,7 +27,32 @@
       "next": "Next page",
       "previous": "Previous page"
     },
+    "password_page": {
+      "heading": "Opening Soon",
+      "subtext": "We're preparing a faster, more accessible Pet Supply USA storefront. Leave your email for early access and 10% off (code WELCOME10).",
+      "email_label": "Email address",
+      "email_submit": "Notify Me",
+      "signup_success": "Thanks! We'll notify you as soon as the store opens.",
+      "login_heading": "Store Owner Access",
+      "password_label": "Enter store password",
+      "password_submit": "Enter Store"
+    },
     "continue_shopping": "Continue shopping"
+  },
+  "gift_cards": {
+    "issued": {
+      "title": "Your Pet Supply USA Gift Card",
+      "heading": "Here's your gift card",
+      "balance": "Gift card balance",
+      "expired": "This gift card has expired or is disabled.",
+      "expiration_date": "Expires on {{ expires_on }}",
+      "code_label": "Gift card code",
+      "qr_label": "Gift card QR code",
+      "copy_code": "Copy Code",
+      "print": "Print",
+      "shop_link": "Start Shopping",
+      "add_to_apple_wallet": "Add to Apple Wallet"
+    }
   },
   "accessibility": {
     "skip_to_text": "Skip to main content",
@@ -97,6 +122,12 @@
     },
     "collection_template": {
       "sort_by_label": "Sort by",
+      "filters_label": "Filter products",
+      "apply_filters": "Apply Filters",
+      "clear_all": "Clear all filters",
+      "remove_filter": "Remove filter: {{ filter }}",
+      "price_from": "Min price ($)",
+      "price_to": "Max price ($)",
       "product_count": {
         "zero": "No products",
         "one": "{{ count }} product",
@@ -154,6 +185,52 @@
       "add": "Save address",
       "update": "Update address",
       "cancel": "Cancel"
+    },
+    "account": {
+      "title": "Your Account",
+      "details": "Account Details",
+      "view_addresses": "Manage Addresses",
+      "return": "Return to Account",
+      "log_out": "Sign Out"
+    },
+    "orders": {
+      "title": "Order History",
+      "caption": "Your past Pet Supply USA orders",
+      "order_number": "Order",
+      "date": "Date",
+      "payment_status": "Payment status",
+      "fulfillment_status": "Fulfillment status",
+      "total": "Total",
+      "none": "You haven't placed any orders yet."
+    },
+    "order": {
+      "title": "Order {{ name }}",
+      "date_html": "Placed on {{ date }}",
+      "cancelled": "Order cancelled",
+      "items_caption": "Items in this order",
+      "product": "Product",
+      "sku": "SKU",
+      "price": "Price",
+      "quantity": "Quantity",
+      "subtotal": "Subtotal",
+      "total": "Total",
+      "billing_address": "Billing Address",
+      "shipping_address": "Shipping Address"
+    },
+    "activate_account": {
+      "title": "Activate Account",
+      "subtext": "Create your password to activate your account.",
+      "password": "Password",
+      "password_confirm": "Confirm password",
+      "submit": "Activate Account",
+      "cancel": "Decline invitation"
+    },
+    "reset_password": {
+      "title": "Reset Account Password",
+      "subtext": "Enter a new password for your account.",
+      "password": "New password",
+      "password_confirm": "Confirm new password",
+      "submit": "Reset Password"
     }
   }
 }

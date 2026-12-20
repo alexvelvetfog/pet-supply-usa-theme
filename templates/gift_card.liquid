@@ -1,0 +1,119 @@
+{% layout none %}
+<!doctype html>
+<html lang="{{ request.locale.iso_code | default: 'en' }}">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ 'gift_cards.issued.title' | t }} | {{ shop.name | default: settings.brand_name | default: 'Pet Supply USA' | escape }}</title>
+    <meta name="robots" content="noindex, nofollow">
+    {{ content_for_header }}
+    <link rel="stylesheet" href="{{ 'base.css' | asset_url }}">
+    <script src="{{ 'vendor/qrcode.js' | shopify_asset_url }}" defer></script>
+  </head>
+  <body class="template-gift-card">
+    <a class="skip-to-content-link" href="#MainContent">
+      {{ 'accessibility.skip_to_text' | t }}
+    </a>
+
+    <main id="MainContent" class="main-content section-pad" role="main" tabindex="-1">
+      <div class="container">
+        <div class="form-card" style="text-align: center;">
+          <p class="mb-1"><span class="badge badge--verified">{{ settings.brand_name | default: 'Pet Supply USA' | escape }}</span></p>
+          <h1>{{ 'gift_cards.issued.heading' | t }}</h1>
+
+          <p class="pdp-price" aria-label="{{ 'gift_cards.issued.balance' | t }}">
+            {{ gift_card.balance | money_with_currency }}
+          </p>
+
+          {%- if gift_card.enabled == false or gift_card.expired -%}
+            <p class="form-alert" role="alert">{{ 'gift_cards.issued.expired' | t }}</p>
+          {%- endif -%}
+
+          {%- if gift_card.expires_on -%}
+            {%- assign formatted_expiry = gift_card.expires_on | date: '%B %d, %Y' -%}
+            <p class="text-muted">{{ 'gift_cards.issued.expiration_date' | t: expires_on: formatted_expiry }}</p>
+          {%- endif -%}
+
+          <div class="form-field mt-2">
+            <label for="GiftCardCode" class="form-label">{{ 'gift_cards.issued.code_label' | t }}</label>
+            <input
+              id="GiftCardCode"
+              type="text"
+              class="form-input"
+              value="{{ gift_card.code | format_code }}"
+              readonly
+              style="text-align: center; font-weight: 800; letter-spacing: 0.08em;"
+            >
+          </div>
+
+          <div id="GiftCardQrCode" data-identifier="{{ gift_card.qr_identifier }}" style="display: flex; justify-content: center; margin-block: 1.25rem;" aria-label="{{ 'gift_cards.issued.qr_label' | t }}"></div>
+
+          <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem;">
+            <button type="button" class="btn btn--cta" id="CopyGiftCardCode">
+              {{ 'gift_cards.issued.copy_code' | t }}
+            </button>
+            <button type="button" class="btn btn--secondary" id="PrintGiftCard">
+              {{ 'gift_cards.issued.print' | t }}
+            </button>
+            <a href="{{ routes.root_url }}" class="btn btn--primary">
+              {{ 'gift_cards.issued.shop_link' | t }}
+            </a>
+          </div>
+
+          {%- if gift_card.pass_url -%}
+            <p class="mt-2 mb-0">
+              <a href="{{ gift_card.pass_url }}" class="btn btn--secondary">{{ 'gift_cards.issued.add_to_apple_wallet' | t }}</a>
+            </p>
+          {%- endif -%}
+        </div>
+      </div>
+    </main>
+
+    <div id="CartLiveRegion" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        var qrEl = document.getElementById('GiftCardQrCode');
+        if (qrEl && window.QRCode) {
+          new window.QRCode(qrEl, {
+            text: qrEl.getAttribute('data-identifier'),
+            width: 140,
+            height: 140,
+            colorDark: '#0F2537',
+            colorLight: '#FFFFFF'
+          });
+        }
+        var copyBtn = document.getElementById('CopyGiftCardCode');
+        var codeInput = document.getElementById('GiftCardCode');
+        var live = document.getElementById('CartLiveRegion');
+        if (copyBtn && codeInput) {
+          copyBtn.addEventListener('click', function () {
+            var announce = function (msg) {
+              if (!live) return;
+              live.textContent = '';
+              setTimeout(function () { live.textContent = msg; }, 30);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(codeInput.value).then(function () {
+                announce('Gift card code copied to clipboard.');
+              }).catch(function () {
+                codeInput.select();
+                announce('Gift card code selected. Press Control or Command C to copy.');
+              });
+            } else {
+              codeInput.select();
+              announce('Gift card code selected. Press Control or Command C to copy.');
+            }
+          });
+        }
+        var printBtn = document.getElementById('PrintGiftCard');
+        if (printBtn) {
+          printBtn.addEventListener('click', function () {
+            window.print();
+          });
+        }
+      });
+    </script>
+  </body>
+</html>
