@@ -24,10 +24,13 @@
             <img
               data-pdp-main-image
               src="{{ product.featured_media | image_url: width: 900 }}"
+              srcset="{{ product.featured_media | image_url: width: 300 }} 300w, {{ product.featured_media | image_url: width: 600 }} 600w, {{ product.featured_media | image_url: width: 900 }} 900w"
+              sizes="(max-width: 860px) 100vw, 50vw"
               alt="{{ product.featured_media.alt | default: product.title | escape }}"
               width="900"
               height="900"
               loading="eager"
+              fetchpriority="high"
               decoding="async"
             >
           {%- else -%}

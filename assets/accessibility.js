@@ -38,7 +38,7 @@
     var onKeyDownBound = null;
 
     function setBackgroundInert(inertState) {
-      var targets = document.querySelectorAll('.site-header-wrapper, #MainContent, .site-footer, .sticky-atc');
+      var targets = document.querySelectorAll('.site-header, .trust-bar, #MainContent, .site-footer, .sticky-atc');
       targets.forEach(function (el) {
         if (el.contains(dialogEl)) return;
         if (inertState) {

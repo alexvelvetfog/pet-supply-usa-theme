@@ -1,8 +1,9 @@
 {%- comment -%}
   Technical SEO Meta & Strict Canonical Hygiene
   Resolves canonical URLs strictly to https://petssupplyusa.com,
-  forces /products/{{ product.handle }} on PDPs, and strips query noise
-  (?variant=, ?sort_by=, ?page=).
+  forces /products/{{ product.handle }} on PDPs, strips query noise
+  (?variant=, ?sort_by=, ?page=), and applies noindex,follow on search
+  or faceted-filter URLs to prevent crawl bloat.
 {%- endcomment -%}
 {%- liquid
   assign canonical_base = settings.canonical_domain | default: 'https://petssupplyusa.com' | remove_last: '/'
@@ -28,16 +29,13 @@
 
   assign clean_canonical_url = canonical_base | append: canonical_path
 
-  capture seo_title_text
-    if template.name == 'index'
-      echo brand_name | append: ' — Trusted Dog & Cat Supplies, Fast US Shipping'
-    else
-      echo page_title
-      unless page_title contains brand_name
-        echo ' | ' | append: brand_name
-      endunless
-    endif
-  endcapture
+  if template.name == 'index'
+    assign seo_title_text = brand_name | append: ' — Trusted Dog & Cat Supplies, Fast US Shipping'
+  elsif page_title contains brand_name
+    assign seo_title_text = page_title
+  else
+    assign seo_title_text = page_title | append: ' | ' | append: brand_name
+  endif
 
   assign seo_desc = page_description | default: 'Shop curated dog and cat essentials from trusted American brands including West Paw, Farm To Pet, and Jeffers. Fast US shipping and 30-day returns.'
   assign og_type = 'website'
@@ -46,11 +44,36 @@
   elsif template.name == 'article'
     assign og_type = 'article'
   endif
+
+  assign is_noindex = false
+  if template.name == 'search'
+    assign is_noindex = true
+  elsif template.name == 'collection'
+    if current_tags.size > 0
+      assign is_noindex = true
+    else
+      for filter in collection.filters
+        if filter.active_values.size > 0
+          assign is_noindex = true
+          break
+        endif
+        if filter.type == 'price_range'
+          if filter.min_value.value != nil or filter.max_value.value != nil
+            assign is_noindex = true
+            break
+          endif
+        endif
+      endfor
+    endif
+  endif
 -%}
 
 <title>{{ seo_title_text | strip | escape }}</title>
 <meta name="description" content="{{ seo_desc | strip_html | strip_newlines | truncate: 160 | escape }}">
 <link rel="canonical" href="{{ clean_canonical_url }}">
+{%- if is_noindex -%}
+<meta name="robots" content="noindex, follow">
+{%- endif -%}
 
 <meta property="og:site_name" content="{{ brand_name | escape }}">
 <meta property="og:url" content="{{ clean_canonical_url }}">

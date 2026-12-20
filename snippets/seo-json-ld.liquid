@@ -22,6 +22,9 @@
       "@id": {{ canonical_base | append: '/#organization' | json }},
       "name": {{ brand_name | json }},
       "url": {{ canonical_base | json }},
+      {%- if settings.brand_logo != blank -%}
+      "logo": {{ settings.brand_logo | image_url: width: 600 | prepend: 'https:' | json }},
+      {%- endif -%}
       "description": "Curated everyday dog and cat essentials from trusted brands including West Paw, Farm To Pet, and Jeffers with fast US shipping.",
       "contactPoint": [
         {
@@ -155,6 +158,48 @@
         }
       }
     }
+  }
+}
+</script>
+{%- endif -%}
+
+{%- if template.name == 'collection' and collection != blank and collection.products.size > 0 -%}
+{%- assign collection_canonical = canonical_base | append: collection.url -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "@id": {{ collection_canonical | append: '#itemlist' | json }},
+  "name": {{ collection.title | json }},
+  "url": {{ collection_canonical | json }},
+  "numberOfItems": {{ collection.products.size | at_most: 12 }},
+  "itemListElement": [
+    {%- for prod in collection.products limit: 12 -%}
+    {
+      "@type": "ListItem",
+      "position": {{ forloop.index }},
+      "name": {{ prod.title | json }},
+      "url": {{ canonical_base | append: '/products/' | append: prod.handle | json }}
+    }{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+  ]
+}
+</script>
+{%- endif -%}
+
+{%- if template.name == 'blog' and blog != blank -%}
+{%- assign blog_canonical = canonical_base | append: blog.url -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Blog",
+  "@id": {{ blog_canonical | append: '#blog' | json }},
+  "name": {{ blog.title | json }},
+  "url": {{ blog_canonical | json }},
+  "publisher": {
+    "@type": "Organization",
+    "name": {{ brand_name | json }},
+    "url": {{ canonical_base | json }}
   }
 }
 </script>

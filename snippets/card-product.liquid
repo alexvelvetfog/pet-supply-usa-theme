@@ -24,11 +24,14 @@
       {%- if card_product.featured_media -%}
         <img
           src="{{ card_product.featured_media | image_url: width: 600 }}"
+          srcset="{{ card_product.featured_media | image_url: width: 300 }} 300w, {{ card_product.featured_media | image_url: width: 600 }} 600w, {{ card_product.featured_media | image_url: width: 900 }} 900w"
+          sizes="(max-width: 520px) 50vw, (max-width: 960px) 33vw, 280px"
           alt="{{ card_product.featured_media.alt | default: card_product.title | escape }}"
           class="product-card__img"
           width="600"
           height="600"
-          loading="lazy"
+          loading="{% if priority %}eager{% else %}lazy{% endif %}"
+          {% if priority %}fetchpriority="high"{% endif %}
           decoding="async"
         >
       {%- else -%}
