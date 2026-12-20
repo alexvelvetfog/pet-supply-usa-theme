@@ -71,6 +71,94 @@
         "products_to_show": 4
       }
     },
+    "trusted_brands": {
+      "type": "trusted-brands",
+      "blocks": {
+        "brand_west_paw": {
+          "type": "brand",
+          "settings": {
+            "badge": "USA Made",
+            "name": "West Paw",
+            "description": "Eco-friendly, non-toxic Zogoflex dog toys and lick mats engineered to be dishwasher-safe and built for tough chewers.",
+            "url": "/collections/vendors?q=West+Paw"
+          }
+        },
+        "brand_farm_to_pet": {
+          "type": "brand",
+          "settings": {
+            "badge": "Single Ingredient",
+            "name": "Farm To Pet",
+            "description": "USA-sourced dehydrated chicken, turkey, and beef chips made with zero fillers, grains, or artificial preservatives.",
+            "url": "/collections/vendors?q=Farm+To+Pet"
+          }
+        },
+        "brand_jeffers": {
+          "type": "brand",
+          "settings": {
+            "badge": "Everyday Value",
+            "name": "Jeffers",
+            "description": "Dependable grooming, hygiene, health, and everyday care essentials trusted by pet households nationwide.",
+            "url": "/collections/vendors?q=Jeffers"
+          }
+        }
+      },
+      "block_order": [
+        "brand_west_paw",
+        "brand_farm_to_pet",
+        "brand_jeffers"
+      ],
+      "settings": {
+        "heading": "Curated Brands Pet Parents Trust",
+        "subheading": "Selected for durability, clean ingredients, and reliable USA sourcing."
+      }
+    },
+    "featured_guides": {
+      "type": "featured-guides",
+      "blocks": {
+        "guide_chewers": {
+          "type": "guide",
+          "settings": {
+            "title": "Best Dog Toys for Tough Chewers",
+            "summary": "Durability comparison across rubber, nylon, and USA-made Zogoflex toys by chew strength.",
+            "url": "/blogs/buying-guides/best-dog-toys-for-tough-chewers"
+          }
+        },
+        "guide_lick_mats": {
+          "type": "guide",
+          "settings": {
+            "title": "Complete Guide to Calming Lick Mats",
+            "summary": "Texture styles, safe spread recipes, and suction-cup sizing for anxiety and bath time.",
+            "url": "/blogs/buying-guides/guide-to-calming-lick-mats"
+          }
+        },
+        "guide_beds": {
+          "type": "guide",
+          "settings": {
+            "title": "Best Machine-Washable Dog Beds",
+            "summary": "Removable covers, waterproof liners, and orthopedic foam ratings for easy laundry care.",
+            "url": "/blogs/buying-guides/best-washable-dog-beds"
+          }
+        },
+        "guide_treats": {
+          "type": "guide",
+          "settings": {
+            "title": "Single-Ingredient Treats Guide",
+            "summary": "Comparing USA-sourced chicken, turkey, beef, and salmon snacks for sensitive stomachs.",
+            "url": "/blogs/buying-guides/single-ingredient-treats-guide"
+          }
+        }
+      },
+      "block_order": [
+        "guide_chewers",
+        "guide_lick_mats",
+        "guide_beds",
+        "guide_treats"
+      ],
+      "settings": {
+        "heading": "Pet Buying Guides & Quick Verdicts",
+        "subheading": "Side-by-side comparisons on chew strength, materials, washability, and ingredients."
+      }
+    },
     "home_faq": {
       "type": "collection-faq",
       "blocks": {
@@ -110,6 +198,8 @@
     "hero_pet_pathway",
     "shop_by_need",
     "featured_bestsellers",
+    "trusted_brands",
+    "featured_guides",
     "home_faq"
   ]
 }

@@ -1,15 +1,40 @@
 <section class="section-pad" style="padding-top: 0.75rem;" aria-label="{{ collection.title | escape }} products">
   <div class="container">
     {%- paginate collection.products by section.settings.products_per_page -%}
+      {%- assign active_filter_count = 0 -%}
+      {%- for filter in collection.filters -%}
+        {%- assign active_filter_count = active_filter_count | plus: filter.active_values.size -%}
+        {%- if filter.type == 'price_range' -%}
+          {%- if filter.min_value.value != nil or filter.max_value.value != nil -%}
+            {%- assign active_filter_count = active_filter_count | plus: 1 -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+
+      {%- assign sort_by = collection.sort_by | default: collection.default_sort_by -%}
+
       <div class="collection-toolbar">
         <p class="mb-0" role="status">
           <strong>{{ 'sections.collection_template.product_count' | t: count: collection.products_count }}</strong>
         </p>
 
         <form method="get" action="{{ collection.url }}" class="collection-sort">
+          {%- for filter in collection.filters -%}
+            {%- for value in filter.active_values -%}
+              <input type="hidden" name="{{ value.param_name }}" value="{{ value.value | escape }}">
+            {%- endfor -%}
+            {%- if filter.type == 'price_range' -%}
+              {%- if filter.min_value.value != nil -%}
+                <input type="hidden" name="{{ filter.min_value.param_name }}" value="{{ filter.min_value.value | money_without_currency | remove: ',' }}">
+              {%- endif -%}
+              {%- if filter.max_value.value != nil -%}
+                <input type="hidden" name="{{ filter.max_value.param_name }}" value="{{ filter.max_value.value | money_without_currency | remove: ',' }}">
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+
           <label for="CollectionSortBy" class="form-label mb-0">{{ 'sections.collection_template.sort_by_label' | t }}</label>
           <select id="CollectionSortBy" name="sort_by" class="select-input">
-            {%- assign sort_by = collection.sort_by | default: collection.default_sort_by -%}
             {%- for option in collection.sort_options -%}
               <option value="{{ option.value | escape }}"{% if option.value == sort_by %} selected="selected"{% endif %}>
                 {{ option.name | escape }}
@@ -20,18 +45,137 @@
         </form>
       </div>
 
+      {%- if collection.filters.size > 0 -%}
+        <form method="get" action="{{ collection.url }}" class="filter-bar" aria-label="{{ 'sections.collection_template.filters_label' | t }}">
+          <input type="hidden" name="sort_by" value="{{ sort_by | escape }}">
+
+          <div class="filter-bar__groups">
+            {%- for filter in collection.filters -%}
+              <details class="filter-group" {% if filter.active_values.size > 0 %}open{% endif %}>
+                <summary class="filter-group__summary">
+                  <span>{{ filter.label | escape }}</span>
+                  {%- if filter.active_values.size > 0 -%}
+                    <span class="badge badge--navy">{{ filter.active_values.size }}</span>
+                  {%- endif -%}
+                </summary>
+
+                <div class="filter-group__panel">
+                  {%- case filter.type -%}
+                    {%- when 'boolean', 'list' -%}
+                      <fieldset class="variant-fieldset mb-0">
+                        <legend class="visually-hidden">{{ filter.label | escape }}</legend>
+                        <ul class="filter-list">
+                          {%- for value in filter.values -%}
+                            {%- assign filter_id = 'Filter-' | append: filter.param_name | handleize | append: '-' | append: forloop.index -%}
+                            <li>
+                              <label for="{{ filter_id }}" class="filter-check">
+                                <input
+                                  id="{{ filter_id }}"
+                                  type="checkbox"
+                                  name="{{ value.param_name }}"
+                                  value="{{ value.value | escape }}"
+                                  {% if value.active %}checked{% endif %}
+                                  {% if value.count == 0 and value.active == false %}disabled{% endif %}
+                                >
+                                <span>{{ value.label | escape }} ({{ value.count }})</span>
+                              </label>
+                            </li>
+                          {%- endfor -%}
+                        </ul>
+                      </fieldset>
+
+                    {%- when 'price_range' -%}
+                      <div class="filter-price-range">
+                        <div class="form-field mb-0">
+                          <label for="FilterPriceMin-{{ forloop.index }}" class="form-label">{{ 'sections.collection_template.price_from' | t }}</label>
+                          <input
+                            id="FilterPriceMin-{{ forloop.index }}"
+                            type="number"
+                            name="{{ filter.min_value.param_name }}"
+                            class="form-input"
+                            min="0"
+                            step="1"
+                            inputmode="decimal"
+                            value="{% if filter.min_value.value %}{{ filter.min_value.value | money_without_currency | remove: ',' }}{% endif %}"
+                            placeholder="0"
+                          >
+                        </div>
+                        <div class="form-field mb-0">
+                          <label for="FilterPriceMax-{{ forloop.index }}" class="form-label">{{ 'sections.collection_template.price_to' | t }}</label>
+                          <input
+                            id="FilterPriceMax-{{ forloop.index }}"
+                            type="number"
+                            name="{{ filter.max_value.param_name }}"
+                            class="form-input"
+                            min="0"
+                            step="1"
+                            inputmode="decimal"
+                            value="{% if filter.max_value.value %}{{ filter.max_value.value | money_without_currency | remove: ',' }}{% endif %}"
+                            placeholder="{{ filter.range_max | money_without_currency | remove: ',' }}"
+                          >
+                        </div>
+                      </div>
+                  {%- endcase -%}
+                </div>
+              </details>
+            {%- endfor -%}
+          </div>
+
+          <div class="filter-bar__actions">
+            <button type="submit" class="btn btn--primary">{{ 'sections.collection_template.apply_filters' | t }}</button>
+            {%- if active_filter_count > 0 -%}
+              <a href="{{ collection.url }}?sort_by={{ sort_by | url_encode }}" class="btn btn--secondary">
+                {{ 'sections.collection_template.clear_all' | t }}
+              </a>
+            {%- endif -%}
+          </div>
+        </form>
+
+        {%- if active_filter_count > 0 -%}
+          <div class="active-filters" role="region" aria-label="Active filters">
+            {%- for filter in collection.filters -%}
+              {%- for value in filter.active_values -%}
+                {%- assign remove_label = filter.label | append: ': ' | append: value.label -%}
+                <a
+                  href="{{ value.url_to_remove }}"
+                  class="filter-chip"
+                  aria-label="{{ 'sections.collection_template.remove_filter' | t: filter: remove_label }}"
+                >
+                  <span>{{ filter.label | escape }}: {{ value.label | escape }}</span>
+                  <span aria-hidden="true">&times;</span>
+                </a>
+              {%- endfor -%}
+              {%- if filter.type == 'price_range' -%}
+                {%- if filter.min_value.value != nil or filter.max_value.value != nil -%}
+                  <a
+                    href="{{ filter.url_to_remove }}"
+                    class="filter-chip"
+                    aria-label="{{ 'sections.collection_template.remove_filter' | t: filter: filter.label }}"
+                  >
+                    <span>
+                      {{ filter.min_value.value | default: 0 | money }} &ndash; {{ filter.max_value.value | default: filter.range_max | money }}
+                    </span>
+                    <span aria-hidden="true">&times;</span>
+                  </a>
+                {%- endif -%}
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      {%- endif -%}
+
       {%- if collection.products.size > 0 -%}
         <ul class="product-grid">
           {%- for product in collection.products -%}
             <li>
-              {% render 'card-product', card_product: product, show_quick_add: section.settings.show_quick_add %}
+              {% render 'card-product', card_product: product, show_quick_add: section.settings.show_quick_add, priority: forloop.first %}
             </li>
           {%- endfor -%}
         </ul>
       {%- else -%}
         <div class="card-surface">
           <p class="mb-0">{{ 'sections.collection_template.empty' | t }}</p>
-          <p class="mt-2 mb-0"><a href="/collections/all" class="btn btn--primary">Browse All Products</a></p>
+          <p class="mt-2 mb-0"><a href="{{ collection.url }}" class="btn btn--primary">{{ 'sections.collection_template.clear_all' | t }}</a></p>
         </div>
       {%- endif -%}
 

@@ -1,0 +1,115 @@
+<section class="section-pad" aria-labelledby="TrustedBrandsHeading-{{ section.id }}">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="TrustedBrandsHeading-{{ section.id }}" class="mb-0">
+          {{ section.settings.heading | default: 'Curated Brands Pet Parents Trust' | escape }}
+        </h2>
+        <p class="mb-0">
+          {{ section.settings.subheading | default: 'Selected for durability, clean ingredients, and reliable USA sourcing.' | escape }}
+        </p>
+      </div>
+    </div>
+
+    <div class="brand-grid">
+      {%- if section.blocks.size > 0 -%}
+        {%- for block in section.blocks -%}
+          <article class="brand-card" {{ block.shopify_attributes }}>
+            <p class="mb-1"><span class="badge badge--verified">{{ block.settings.badge | escape }}</span></p>
+            <h3 class="mb-1">{{ block.settings.name | escape }}</h3>
+            <p class="mb-2">{{ block.settings.description | escape }}</p>
+            <a href="{{ block.settings.url | default: '/collections/all' }}" class="btn btn--secondary" style="margin-top: auto;">
+              Shop {{ block.settings.name | escape }}
+            </a>
+          </article>
+        {%- endfor -%}
+      {%- else -%}
+        <article class="brand-card">
+          <p class="mb-1"><span class="badge badge--verified">USA Made</span></p>
+          <h3 class="mb-1">West Paw</h3>
+          <p class="mb-2">Eco-friendly, non-toxic Zogoflex dog toys and lick mats engineered to be dishwasher-safe and built for tough chewers.</p>
+          <a href="/collections/vendors?q=West+Paw" class="btn btn--secondary" style="margin-top: auto;">Shop West Paw</a>
+        </article>
+        <article class="brand-card">
+          <p class="mb-1"><span class="badge badge--verified">Single Ingredient</span></p>
+          <h3 class="mb-1">Farm To Pet</h3>
+          <p class="mb-2">USA-sourced dehydrated chicken, turkey, and beef chips made with zero fillers, grains, or artificial preservatives.</p>
+          <a href="/collections/vendors?q=Farm+To+Pet" class="btn btn--secondary" style="margin-top: auto;">Shop Farm To Pet</a>
+        </article>
+        <article class="brand-card">
+          <p class="mb-1"><span class="badge badge--navy">Everyday Value</span></p>
+          <h3 class="mb-1">Jeffers</h3>
+          <p class="mb-2">Dependable grooming, hygiene, health, and everyday care essentials trusted by pet households nationwide.</p>
+          <a href="/collections/vendors?q=Jeffers" class="btn btn--secondary" style="margin-top: auto;">Shop Jeffers</a>
+        </article>
+      {%- endif -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Trusted Brands Strip",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Curated Brands Pet Parents Trust"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "Selected for durability, clean ingredients, and reliable USA sourcing."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "brand",
+      "name": "Brand Card",
+      "settings": [
+        { "type": "text", "id": "badge", "label": "Badge", "default": "USA Made" },
+        { "type": "text", "id": "name", "label": "Brand Name", "default": "West Paw" },
+        { "type": "textarea", "id": "description", "label": "Description" },
+        { "type": "url", "id": "url", "label": "Brand Collection URL" }
+      ]
+    }
+  ],
+  "max_blocks": 6,
+  "presets": [
+    {
+      "name": "Trusted Brands Strip",
+      "blocks": [
+        {
+          "type": "brand",
+          "settings": {
+            "badge": "USA Made",
+            "name": "West Paw",
+            "description": "Eco-friendly, non-toxic Zogoflex dog toys and lick mats engineered to be dishwasher-safe and built for tough chewers.",
+            "url": "/collections/vendors?q=West+Paw"
+          }
+        },
+        {
+          "type": "brand",
+          "settings": {
+            "badge": "Single Ingredient",
+            "name": "Farm To Pet",
+            "description": "USA-sourced dehydrated chicken, turkey, and beef chips made with zero fillers, grains, or artificial preservatives.",
+            "url": "/collections/vendors?q=Farm+To+Pet"
+          }
+        },
+        {
+          "type": "brand",
+          "settings": {
+            "badge": "Everyday Value",
+            "name": "Jeffers",
+            "description": "Dependable grooming, hygiene, health, and everyday care essentials trusted by pet households nationwide.",
+            "url": "/collections/vendors?q=Jeffers"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

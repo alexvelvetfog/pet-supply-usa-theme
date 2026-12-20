@@ -1,0 +1,126 @@
+<section class="section-pad" aria-labelledby="FeaturedGuidesHeading-{{ section.id }}">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 id="FeaturedGuidesHeading-{{ section.id }}" class="mb-0">
+          {{ section.settings.heading | default: 'Pet Buying Guides & Quick Verdicts' | escape }}
+        </h2>
+        <p class="mb-0">
+          {{ section.settings.subheading | default: 'Side-by-side comparisons on chew strength, materials, washability, and ingredients.' | escape }}
+        </p>
+      </div>
+      <a href="/blogs/buying-guides" class="section-header__link">Explore All 18 Guides</a>
+    </div>
+
+    <div class="brand-grid">
+      {%- if section.blocks.size > 0 -%}
+        {%- for block in section.blocks -%}
+          <article class="brand-card" {{ block.shopify_attributes }}>
+            <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
+            <h3 class="mb-1">{{ block.settings.title | escape }}</h3>
+            <p class="mb-2">{{ block.settings.summary | escape }}</p>
+            <a href="{{ block.settings.url | default: '/blogs/buying-guides' }}" class="btn btn--primary" style="margin-top: auto;">
+              Read Guide
+            </a>
+          </article>
+        {%- endfor -%}
+      {%- else -%}
+        <article class="brand-card">
+          <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
+          <h3 class="mb-1">Best Dog Toys for Tough Chewers</h3>
+          <p class="mb-2">Durability comparison across rubber, nylon, and USA-made Zogoflex toys by chew strength.</p>
+          <a href="/blogs/buying-guides/best-dog-toys-for-tough-chewers" class="btn btn--primary" style="margin-top: auto;">Read Guide</a>
+        </article>
+        <article class="brand-card">
+          <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
+          <h3 class="mb-1">Complete Guide to Calming Lick Mats</h3>
+          <p class="mb-2">Texture styles, safe spread recipes, and suction-cup sizing for anxiety and bath time.</p>
+          <a href="/blogs/buying-guides/guide-to-calming-lick-mats" class="btn btn--primary" style="margin-top: auto;">Read Guide</a>
+        </article>
+        <article class="brand-card">
+          <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
+          <h3 class="mb-1">Best Machine-Washable Dog Beds</h3>
+          <p class="mb-2">Removable covers, waterproof liners, and orthopedic foam ratings for easy laundry care.</p>
+          <a href="/blogs/buying-guides/best-washable-dog-beds" class="btn btn--primary" style="margin-top: auto;">Read Guide</a>
+        </article>
+        <article class="brand-card">
+          <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
+          <h3 class="mb-1">Single-Ingredient Treats Guide</h3>
+          <p class="mb-2">Comparing USA-sourced chicken, turkey, beef, and salmon snacks for sensitive stomachs.</p>
+          <a href="/blogs/buying-guides/single-ingredient-treats-guide" class="btn btn--primary" style="margin-top: auto;">Read Guide</a>
+        </article>
+      {%- endif -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Featured Buying Guides",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Pet Buying Guides & Quick Verdicts"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "Side-by-side comparisons on chew strength, materials, washability, and ingredients."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "guide",
+      "name": "Buying Guide Card",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Guide Title" },
+        { "type": "textarea", "id": "summary", "label": "One-sentence summary" },
+        { "type": "url", "id": "url", "label": "Canonical Guide URL" }
+      ]
+    }
+  ],
+  "max_blocks": 6,
+  "presets": [
+    {
+      "name": "Featured Buying Guides",
+      "blocks": [
+        {
+          "type": "guide",
+          "settings": {
+            "title": "Best Dog Toys for Tough Chewers",
+            "summary": "Durability comparison across rubber, nylon, and USA-made Zogoflex toys by chew strength.",
+            "url": "/blogs/buying-guides/best-dog-toys-for-tough-chewers"
+          }
+        },
+        {
+          "type": "guide",
+          "settings": {
+            "title": "Complete Guide to Calming Lick Mats",
+            "summary": "Texture styles, safe spread recipes, and suction-cup sizing for anxiety and bath time.",
+            "url": "/blogs/buying-guides/guide-to-calming-lick-mats"
+          }
+        },
+        {
+          "type": "guide",
+          "settings": {
+            "title": "Best Machine-Washable Dog Beds",
+            "summary": "Removable covers, waterproof liners, and orthopedic foam ratings for easy laundry care.",
+            "url": "/blogs/buying-guides/best-washable-dog-beds"
+          }
+        },
+        {
+          "type": "guide",
+          "settings": {
+            "title": "Single-Ingredient Treats Guide",
+            "summary": "Comparing USA-sourced chicken, turkey, beef, and salmon snacks for sensitive stomachs.",
+            "url": "/blogs/buying-guides/single-ingredient-treats-guide"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
