@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.0.0",
+  "lock_owner": "human",
+  "agent_permissions": "READ-ONLY",
+  "store_identity": {
+    "brand_name": "Pet Supply USA",
+    "shopify_origin": "petssupplyusa.myshopify.com",
+    "canonical_domain": "https://petssupplyusa.com",
+    "support_email": "support@petssupplyusa.com",
+    "accessibility_email": "accessibility@petssupplyusa.com",
+    "accessibility_response_sla_business_days": 2,
+    "accessibility_page_handle": "accessibility",
+    "accessibility_page_template_suffix": "accessibility"
+  },
+  "cloudflare_dns": {
+    "root_a": {
+      "type": "A",
+      "name": "@",
+      "value": "23.227.38.65",
+      "proxy": "DNS Only"
+    },
+    "www_cname": {
+      "type": "CNAME",
+      "name": "www",
+      "value": "shops.myshopify.com",
+      "proxy": "DNS Only"
+    },
+    "allowed_ai_crawlers": [
+      "Googlebot",
+      "Google-Extended",
+      "GPTBot",
+      "OAI-SearchBot",
+      "ChatGPT-User",
+      "PerplexityBot",
+      "ClaudeBot"
+    ]
+  },
+  "wcag_22_aa_palette": {
+    "color_bg_page": "#F8FAFC",
+    "color_bg_card": "#FFFFFF",
+    "color_text_primary": "#0F2537",
+    "color_text_secondary": "#334155",
+    "color_brand_primary": "#1D4ED8",
+    "color_cta_primary": "#C2410C",
+    "color_cta_hover": "#9A3412",
+    "color_accent_badge": "#15803D",
+    "color_focus_ring": "#0F2537",
+    "color_focus_halo_dark": "#FACC15",
+    "minimum_target_px": 44,
+    "accessibility_overlays_allowed": false
+  },
+  "metafield_schema": {
+    "product_namespace": "pet_supply",
+    "product_definitions": [
+      {
+        "key": "best_for",
+        "type": "single_line_text_field"
+      },
+      {
+        "key": "materials_ingredients",
+        "type": "single_line_text_field"
+      },
+      {
+        "key": "care_washability",
+        "type": "single_line_text_field"
+      }
+    ],
+    "article_namespace": "guides",
+    "article_definitions": [
+      {
+        "key": "quick_verdict",
+        "type": "multi_line_text_field",
+        "word_count_min": 150,
+        "word_count_max": 250
+      },
+      {
+        "key": "featured_products",
+        "type": "list.product_reference"
+      },
+      {
+        "key": "faq",
+        "type": "json",
+        "item_shape": [
+          "question",
+          "answer"
+        ]
+      }
+    ]
+  },
+  "catalog_and_content_architecture": {
+    "strategy": "preserve_live_store_collections_and_pet_guides_blog",
+    "canonical_blog_handle": "pet-guides",
+    "canonical_collection_handles": [
+      "apparel",
+      "cat-beds",
+      "cat-toys",
+      "cat-treats",
+      "chews-and-antlers",
+      "dog-beds",
+      "food-bowls-and-lick-mats",
+      "frontpage",
+      "health-and-first-aid",
+      "home-cleanup",
+      "leashes",
+      "shampoo-and-conditioner",
+      "tasty-treats",
+      "toys",
+      "vitamins-and-supplements",
+      "winter-dog-gear"
+    ],
+    "canonical_article_handles": [
+      "compostable-dog-poop-bags",
+      "elk-antler-vs-bully-stick",
+      "hands-free-and-reflective-dog-leashes",
+      "hideaway-vs-open-cat-beds",
+      "how-to-choose-a-fragrance-free-dog-shampoo",
+      "how-to-choose-a-heated-cat-bed",
+      "how-to-choose-a-no-pull-dog-harness",
+      "how-to-choose-a-washable-dog-bed",
+      "how-to-choose-fetch-toys-for-active-dogs",
+      "how-to-pick-a-puzzle-toy-for-your-dog",
+      "indoor-cat-enrichment-toys",
+      "lick-mat-vs-slow-feeder-bowl",
+      "new-dog-essentials-checklist",
+      "new-puppy-checklist-essential-supplies",
+      "portable-dog-mats-for-place-training",
+      "salmon-oil-for-dogs",
+      "sisal-cat-scratcher-and-nail-file-enrichment",
+      "waterproof-winter-dog-coats-size-and-style"
+    ]
+  },
+  "shipping_and_returns": {
+    "status": "unverified_pending_human_confirmation",
+    "notes": "Promo code, shipping thresholds/rates, handling/transit days, return window, and return fee policy must be confirmed against live Shopify Admin before locking or deploying."
+  },
+  "trusted_brands": {
+    "status": "unverified_pending_human_confirmation",
+    "notes": "Pending human review of all 43 store vendors before locking canonical trusted brand highlights."
+  }
+}
