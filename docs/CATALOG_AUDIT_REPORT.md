@@ -106,7 +106,8 @@
 
 ## 4. Next Step — Review & Bulk Backfill
 
-1. Review and refine `data/catalog_backfill_template.csv` (high-priority `West Paw`, `Farm To Pet`, and `Jeffers` rows are sorted first).
-2. Add `SHOPIFY_ADMIN_TOKEN` to `.env` (see `docs/SHOPIFY_ADMIN_RUNBOOK.md`).
-3. Dry-run: `python scripts/audit_catalog.py --backfill data/catalog_backfill_template.csv`
-4. Apply: `python scripts/audit_catalog.py --backfill data/catalog_backfill_template.csv --apply`
+1. `drafts/quarantine_catalog_review.csv` lists every product with blank `pet_supply.*` fields and `review_status=quarantine_review`. No values are inferred.
+2. For each product, fill fields only from a primary source (manufacturer label/spec sheet), set `verified_source`, set `review_status=verified`, and copy verified rows to a CSV outside `drafts/` (e.g. `data/catalog_backfill_verified.csv`).
+3. Add `SHOPIFY_ADMIN_TOKEN` to `.env` (see `docs/SHOPIFY_ADMIN_RUNBOOK.md`).
+4. Dry-run (runs the quarantine gate; exit 1 on any unverified row): `python scripts/audit_catalog.py --backfill data/catalog_backfill_verified.csv`
+5. Apply: `python scripts/audit_catalog.py --backfill data/catalog_backfill_verified.csv --apply`

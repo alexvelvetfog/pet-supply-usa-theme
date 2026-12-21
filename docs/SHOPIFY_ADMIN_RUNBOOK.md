@@ -45,8 +45,9 @@ python scripts/shopify_setup.py --apply --create-missing-collections
 # 3. Full Admin catalog audit (checks alt text, vendor, USA Sourced tag, SKU, and pet_supply.* metafields)
 python scripts/audit_catalog.py --admin
 
-# 4. Backfill edited rows from data/catalog_backfill_template.csv
-python scripts/audit_catalog.py --backfill data/catalog_backfill_template.csv --apply
+# 4. Backfill human-verified rows only (review_status=verified + verified_source, outside drafts/).
+#    Rows in drafts/quarantine_catalog_review.csv are blocked by the quarantine gate.
+python scripts/audit_catalog.py --backfill data/catalog_backfill_verified.csv --apply
 
 # 5. Validate all 18 canonical Buying Guides & planned 301 redirects
 python scripts/migrate_buying_guides.py --dry-run

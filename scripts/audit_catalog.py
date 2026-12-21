@@ -3,11 +3,22 @@
 Pet Supply USA — Catalog Audit & Bulk Backfill Tool
 Modes:
   --public              Read-only public storefront audit (no token required).
-                        Outputs docs/CATALOG_AUDIT_REPORT.md and data/catalog_backfill_template.csv
-                        plus discovered JSON snapshot in data/public_store_snapshot.json.
+                        Outputs docs/CATALOG_AUDIT_REPORT.md, the quarantine review queue
+                        drafts/quarantine_catalog_review.csv (no inferred values), and the
+                        untracked local snapshot data/public_store_snapshot.json.
   --admin               Full Admin GraphQL audit including pet_supply.* and reviews.* metafields.
-  --backfill <csv>      Bulk-apply edited CSV rows (metafields, USA Sourced tag, missing alt text).
-                        Defaults to dry-run unless --apply is passed.
+  --backfill <csv>      Bulk-apply human-verified CSV rows (pet_supply.* metafields, USA Sourced tag).
+                        Defaults to dry-run unless --apply is passed. Both modes run the
+                        quarantine gate and exit 1 if any row is not human-verified.
+
+Quarantine gate (fail-closed, evaluated before any token lookup or network call):
+  - CSV paths under drafts/ are Stage-0 drafts and are never eligible.
+  - Required columns: handle, review_status, verified_source.
+  - Every row needs review_status == "verified" and a non-empty verified_source.
+  - Applied fields may not contain placeholder tokens (TBD, TODO, verify, review, check, ...).
+  - Handles must be non-blank and unique; add_usa_sourced_tag must be yes, no, or blank.
+
+No field values are ever inferred from keywords or vendor names.
 """
 from __future__ import annotations
 
@@ -25,6 +36,31 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+DRAFTS_DIR = ROOT / "drafts"
+QUARANTINE_CSV = DRAFTS_DIR / "quarantine_catalog_review.csv"
+METAFIELD_KEYS = ("best_for", "materials_ingredients", "care_washability")
+BACKFILL_FIELDNAMES = [
+    "handle",
+    "title",
+    "vendor",
+    "sku_sample",
+    "missing_alts",
+    "add_usa_sourced_tag",
+    "suggested_image_alt",
+    "best_for",
+    "materials_ingredients",
+    "care_washability",
+    "priority",
+    "review_status",
+    "verified_source",
+]
+REQUIRED_GATE_COLUMNS = ("handle", "review_status", "verified_source")
+QUARANTINE_STATUS = "quarantine_review"
+VERIFIED_STATUS = "verified"
+PLACEHOLDER_PATTERN = re.compile(
+    r"\b(tbd|tba|todo|fixme|xxx|lorem|placeholder|verify|review|check|confirm)\b",
+    re.IGNORECASE,
+)
 TRUSTED_VENDORS = {"West Paw", "Farm To Pet", "Jeffers"}
 CORE_COLLECTIONS = [
     "dogs",
@@ -75,65 +111,48 @@ def http_get_text(url: str, timeout: int = 20) -> tuple[int, str, str]:
         return 0, url, str(exc)
 
 
-def infer_metafields(product: dict[str, Any]) -> tuple[str, str, str, bool]:
-    title = (product.get("title") or "").strip()
-    vendor = (product.get("vendor") or "").strip()
-    ptype = (product.get("product_type") or "").strip()
-    tags_raw = product.get("tags") or []
-    tags = [t.strip() for t in (tags_raw.split(",") if isinstance(tags_raw, str) else tags_raw)]
-    blob = f"{title} {ptype} {' '.join(tags)} {strip_html(product.get('body_html') or '')}".lower()
+def evaluate_backfill_gate(csv_path: Path, fieldnames: list[str], rows: list[dict[str, str]]) -> list[str]:
+    """Pure, offline quarantine gate. Returns a list of violations (empty == eligible)."""
+    violations: list[str] = []
+    resolved = csv_path.resolve()
+    drafts_resolved = DRAFTS_DIR.resolve()
+    if resolved == drafts_resolved or drafts_resolved in resolved.parents:
+        violations.append(f"{csv_path}: files under drafts/ are Stage-0 drafts and never eligible for backfill")
 
-    is_usa = any(k in blob for k in ("made in usa", "usa-made", "usa made", "usa sourced", "montana", "american")) or vendor in {"West Paw", "Farm To Pet"}
+    missing_cols = [c for c in REQUIRED_GATE_COLUMNS if c not in fieldnames]
+    if missing_cols:
+        violations.append(f"{csv_path.name}: missing required gate column(s): {', '.join(missing_cols)}")
+        return violations
+    if not rows:
+        violations.append(f"{csv_path.name}: zero data rows")
+        return violations
 
-    # Best For
-    if any(w in blob for w in ("lick mat", "lickmat", "slow feed", "calm")):
-        best_for = "Dogs & cats — anxiety relief, bath time, and slow feeding"
-    elif any(w in blob for w in ("cat", "kitten", "scratch", "catnip")) and "dog" not in blob:
-        best_for = "Cats & kittens — indoor enrichment and everyday comfort"
-    elif any(w in blob for w in ("power chew", "tough chew", "heavy chew", "aggressive", "antler", "zogoflex", "toppl", "bumi", "hurley")):
-        best_for = "Moderate to tough chewers — verify size for your dog's weight"
-    elif any(w in blob for w in ("puppy",)):
-        best_for = "Puppies & small breeds — gentle everyday use"
-    elif any(w in blob for w in ("senior", "orthopedic", "joint")):
-        best_for = "Adult & senior pets — joint-friendly comfort and support"
-    elif any(w in blob for w in ("bed", "mat", "blanket", "crate pad")):
-        best_for = "Dogs & cats — check bed dimensions against sleeping length"
-    elif any(w in blob for w in ("treat", "chip", "jerky", "chew")):
-        best_for = "Dogs & cats — training reward or everyday limited-ingredient snack"
-    else:
-        best_for = "Dogs & cats — check sizing notes and breed fit below"
+    seen: dict[str, int] = {}
+    for line_no, r in enumerate(rows, start=2):
+        handle = (r.get("handle") or "").strip()
+        label = f"line {line_no} ({handle or '<blank handle>'})"
+        if not handle:
+            violations.append(f"{label}: blank handle")
+        elif handle in seen:
+            violations.append(f"{label}: duplicate handle (first seen on line {seen[handle]})")
+        else:
+            seen[handle] = line_no
 
-    # Materials / Ingredients
-    if "zogoflex" in blob or vendor == "West Paw":
-        materials = "BPA-free, non-toxic USA-made Zogoflex elastomer (review product specs)"
-    elif vendor == "Farm To Pet" or "single-ingredient" in blob or "single ingredient" in blob:
-        materials = "Single-ingredient USA-sourced dehydrated protein — zero fillers or preservatives"
-    elif "silicone" in blob:
-        materials = "Food-grade, BPA-free silicone"
-    elif "leather" in blob:
-        materials = "Durable leather hardware — confirm exact trim details below"
-    elif "fleece" in blob or "plush" in blob or "sherpa" in blob:
-        materials = "Soft washable pet-safe fabric (check cover/fill spec below)"
-    elif "nylon" in blob or "rope" in blob:
-        materials = "Durable woven nylon/webbing construction"
-    elif "shampoo" in blob or "conditioner" in blob:
-        materials = "Pet-safe grooming formula — review full ingredient panel below"
-    else:
-        materials = "Quality pet-safe materials/ingredients — verify label details before publishing"
+        status = (r.get("review_status") or "").strip()
+        if status != VERIFIED_STATUS:
+            violations.append(f"{label}: review_status={status!r} (must be {VERIFIED_STATUS!r})")
+        if not (r.get("verified_source") or "").strip():
+            violations.append(f"{label}: verified_source is blank")
 
-    # Care / Washability
-    if "dishwasher" in blob or vendor == "West Paw" or "silicone" in blob or "bowl" in blob:
-        care = "Top-rack dishwasher safe; rinse thoroughly between uses"
-    elif "machine wash" in blob or "washable" in blob or any(w in blob for w in ("bed", "blanket", "coat", "jacket", "sweater")):
-        care = "Machine wash cold on gentle cycle; air dry or tumble dry low"
-    elif any(w in blob for w in ("treat", "chip", "jerky", "chew", "vitamin", "supplement")):
-        care = "Store sealed in a cool, dry place; provide fresh water"
-    elif any(w in blob for w in ("brush", "comb", "clipper", "groom", "shampoo")):
-        care = "Rinse or wipe clean after use; store dry out of reach of pets"
-    else:
-        care = "Wipe clean with a damp cloth or follow manufacturer care label"
+        usa = (r.get("add_usa_sourced_tag") or "").strip().lower()
+        if usa not in ("", "yes", "no"):
+            violations.append(f"{label}: add_usa_sourced_tag={usa!r} (must be yes, no, or blank)")
 
-    return best_for, materials, care, is_usa
+        for key in METAFIELD_KEYS + ("verified_source",):
+            match = PLACEHOLDER_PATTERN.search(r.get(key) or "")
+            if match:
+                violations.append(f"{label}: {key} contains placeholder token {match.group(0)!r}")
+    return violations
 
 
 def fetch_public_catalog(shop_domain: str) -> dict[str, Any]:
@@ -260,11 +279,10 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
         json.dumps(slim_snapshot, indent=2), encoding="utf-8"
     )
 
-    # Audit metrics
+    # Audit metrics (observed facts only; no inferred field values)
     missing_alt_products = []
     missing_sku_products = []
     vendor_counts: dict[str, int] = {}
-    usa_tag_candidates = []
     non_trusted_vendor_count = 0
 
     csv_rows = []
@@ -276,10 +294,6 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
         if vendor not in TRUSTED_VENDORS:
             non_trusted_vendor_count += 1
 
-        tags_raw = p.get("tags") or []
-        tags = [t.strip() for t in (tags_raw.split(",") if isinstance(tags_raw, str) else tags_raw) if t.strip()]
-        tags_lower = {t.lower() for t in tags}
-
         imgs = p.get("images") or []
         missing_alts = sum(1 for im in imgs if not (im.get("alt") or "").strip())
         if not imgs or missing_alts > 0:
@@ -290,11 +304,6 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
         if skus_missing > 0:
             missing_sku_products.append((handle, title, f"{skus_missing}/{len(variants)} blank"))
 
-        best_for, materials, care, is_usa = infer_metafields(p)
-        has_usa_tag = any("usa" in t for t in tags_lower)
-        if is_usa and not has_usa_tag:
-            usa_tag_candidates.append((handle, title, vendor))
-
         suggested_alt = f"{title} by {vendor}" if vendor != "(blank)" else title
         csv_rows.append(
             {
@@ -303,33 +312,22 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
                 "vendor": vendor,
                 "sku_sample": (variants[0].get("sku") or "") if variants else "",
                 "missing_alts": missing_alts,
-                "add_usa_sourced_tag": "yes" if (is_usa and not has_usa_tag) else "no",
+                "add_usa_sourced_tag": "",
                 "suggested_image_alt": suggested_alt,
-                "best_for": best_for,
-                "materials_ingredients": materials,
-                "care_washability": care,
+                "best_for": "",
+                "materials_ingredients": "",
+                "care_washability": "",
                 "priority": "high" if vendor in TRUSTED_VENDORS else "normal",
+                "review_status": QUARANTINE_STATUS,
+                "verified_source": "",
             }
         )
 
     # Sort trusted vendors first
     csv_rows.sort(key=lambda r: (0 if r["priority"] == "high" else 1, r["vendor"], r["title"]))
-    csv_path = data_dir / "catalog_backfill_template.csv"
-    fieldnames = [
-        "handle",
-        "title",
-        "vendor",
-        "sku_sample",
-        "missing_alts",
-        "add_usa_sourced_tag",
-        "suggested_image_alt",
-        "best_for",
-        "materials_ingredients",
-        "care_washability",
-        "priority",
-    ]
-    with csv_path.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+    DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
+    with QUARANTINE_CSV.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=BACKFILL_FIELDNAMES)
         writer.writeheader()
         writer.writerows(csv_rows)
 
@@ -368,7 +366,7 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
         "",
         f"- **Products missing image `alt` text:** {len(missing_alt_products)}",
         f"- **Products with blank variant SKU(s):** {len(missing_sku_products)}",
-        f"- **`USA Sourced` tag candidates (missing tag):** {len(usa_tag_candidates)}",
+        f"- **Products held in quarantine review (no verified source yet):** {len(csv_rows)}",
         f"- **`pet_supply.*` metafields (`best_for`, `materials_ingredients`, `care_washability`):** Run `python scripts/audit_catalog.py --admin` with `.env` token to verify exact live coverage.",
         "",
         "### Top 20 Products Missing Alt Text",
@@ -403,10 +401,11 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
         "",
         "## 4. Next Step — Review & Bulk Backfill",
         "",
-        "1. Review and refine `data/catalog_backfill_template.csv` (high-priority `West Paw`, `Farm To Pet`, and `Jeffers` rows are sorted first).",
-        "2. Add `SHOPIFY_ADMIN_TOKEN` to `.env` (see `docs/SHOPIFY_ADMIN_RUNBOOK.md`).",
-        "3. Dry-run: `python scripts/audit_catalog.py --backfill data/catalog_backfill_template.csv`",
-        "4. Apply: `python scripts/audit_catalog.py --backfill data/catalog_backfill_template.csv --apply`",
+        "1. `drafts/quarantine_catalog_review.csv` lists every product with blank `pet_supply.*` fields and `review_status=quarantine_review`. No values are inferred.",
+        "2. For each product, fill fields only from a primary source (manufacturer label/spec sheet), set `verified_source`, set `review_status=verified`, and copy verified rows to a CSV outside `drafts/` (e.g. `data/catalog_backfill_verified.csv`).",
+        "3. Add `SHOPIFY_ADMIN_TOKEN` to `.env` (see `docs/SHOPIFY_ADMIN_RUNBOOK.md`).",
+        "4. Dry-run (runs the quarantine gate; exit 1 on any unverified row): `python scripts/audit_catalog.py --backfill data/catalog_backfill_verified.csv`",
+        "5. Apply: `python scripts/audit_catalog.py --backfill data/catalog_backfill_verified.csv --apply`",
         "",
     ]
     (docs_dir / "CATALOG_AUDIT_REPORT.md").write_text("\n".join(lines), encoding="utf-8")
@@ -485,8 +484,23 @@ def run_backfill(csv_path: Path, env: dict[str, str], apply_changes: bool) -> in
     if not csv_path.exists():
         print(f"ERROR: CSV file not found: {csv_path}", file=sys.stderr)
         return 1
-    with csv_path.open("r", encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
+    with csv_path.open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        rows = list(reader)
+        fieldnames = list(reader.fieldnames or [])
+
+    violations = evaluate_backfill_gate(csv_path, fieldnames, rows)
+    mode = "APPLY" if apply_changes else "DRY RUN"
+    if violations:
+        print(f"=== Backfill {mode} BLOCKED by quarantine gate ({len(violations)} violation(s) in {csv_path.name}) ===", file=sys.stderr)
+        for v in violations[:25]:
+            print(f"  [FAIL] {v}", file=sys.stderr)
+        if len(violations) > 25:
+            print(f"  ... and {len(violations) - 25} more violation(s).", file=sys.stderr)
+        print("No changes made. Only human-verified rows outside drafts/ are eligible.", file=sys.stderr)
+        return 1
+    print(f"[PASS] Quarantine gate: {len(rows)} verified row(s) in {csv_path.name}")
+
     if not apply_changes:
         print(f"=== Backfill DRY RUN ({len(rows)} rows in {csv_path.name}) ===")
         for r in rows[:10]:
@@ -562,7 +576,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Pet Supply USA Catalog Audit & Backfill")
     parser.add_argument("--public", action="store_true", help="Run public storefront discovery audit")
     parser.add_argument("--admin", action="store_true", help="Run Admin GraphQL catalog audit")
-    parser.add_argument("--backfill", metavar="CSV", help="CSV file to backfill pet_supply.* metafields")
+    parser.add_argument("--backfill", metavar="CSV", help="Human-verified CSV (outside drafts/) to backfill pet_supply.* metafields")
     parser.add_argument("--apply", action="store_true", help="Apply live mutations during --backfill")
     parser.add_argument("--shop", default="petssupplyusa.myshopify.com", help="Shopify shop domain")
     parser.add_argument("--env-file", default=str(ROOT / ".env"), help="Path to .env file")
@@ -582,7 +596,7 @@ def main() -> int:
     print(f"Collections  : {snapshot['collection_count']}")
     print(f"Blog URLs    : {snapshot['blog_url_count']}")
     print("Wrote: docs/CATALOG_AUDIT_REPORT.md")
-    print("Wrote: data/catalog_backfill_template.csv")
+    print("Wrote: drafts/quarantine_catalog_review.csv")
     print("Wrote: data/public_store_snapshot.json")
     return 0
 
