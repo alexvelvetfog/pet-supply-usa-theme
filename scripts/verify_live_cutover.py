@@ -5,6 +5,7 @@ Python 3 stdlib + PowerShell Resolve-DnsName (Windows) / dig fallback.
 
 Usage:
   python scripts/verify_live_cutover.py --report docs/LAUNCH_VALIDATION_REPORT.md
+  python scripts/verify_live_cutover.py --strict --report docs/LAUNCH_VALIDATION_REPORT.md
 """
 from __future__ import annotations
 
@@ -150,17 +151,31 @@ def check_html_seo(url: str, expected_canonical: str | None = None, expect_noind
     return status, "; ".join(notes)
 
 
+def evaluate_exit_code(counts: dict[str, int], http_zero_count: int, strict: bool) -> int:
+    """Return 1 on any FAIL, or in --strict mode on any WARN > 0 or HTTP 0 connection failure."""
+    if counts.get("FAIL", 0) > 0:
+        return 1
+    if strict and (counts.get("WARN", 0) > 0 or http_zero_count > 0):
+        return 1
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify live Cloudflare cutover, AI crawlers, SEO/GEO & schema")
     parser.add_argument("--domain", default="petssupplyusa.com")
     parser.add_argument("--origin", default="petssupplyusa.myshopify.com")
     parser.add_argument("--sample-product-handle", default="")
     parser.add_argument("--report", default=str(ROOT / "docs" / "LAUNCH_VALIDATION_REPORT.md"))
+    parser.add_argument("--strict", action="store_true", help="Fail closed: exit 1 on any WARN > 0, FAIL > 0, or HTTP 0 connection failure")
     args = parser.parse_args()
 
     results: list[tuple[str, str, str, str]] = []  # (section, check, status, detail)
+    http_zero_count = 0
 
     def add(section: str, check: str, status: str, detail: str) -> None:
+        nonlocal http_zero_count
+        if re.search(r"\bHTTP 0\b", detail):
+            http_zero_count += 1
         results.append((section, check, status, detail))
         print(f"  [{status:<4}] {section} | {check}: {detail}")
 
@@ -317,12 +332,17 @@ def main() -> int:
         "",
     ]
 
-    report_path = Path(args.report)
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text("\n".join(report_lines), encoding="utf-8")
-    print(f"\nSummary: {counts['PASS']} PASS, {counts['WARN']} WARN, {counts['FAIL']} FAIL")
-    print(f"Wrote: {report_path}")
-    return 1 if counts["FAIL"] > 0 else 0
+    if args.report:
+        report_path = Path(args.report)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text("\n".join(report_lines), encoding="utf-8")
+        print(f"Wrote: {report_path}")
+
+    exit_code = evaluate_exit_code(counts, http_zero_count, args.strict)
+    print(f"\nSummary: {counts['PASS']} PASS, {counts['WARN']} WARN, {counts['FAIL']} FAIL (HTTP 0: {http_zero_count})")
+    if args.strict:
+        print(f"Strict mode (--strict): {'FAIL-CLOSED (exit 1)' if exit_code else 'PASS (exit 0)'}")
+    return exit_code
 
 
 if __name__ == "__main__":
