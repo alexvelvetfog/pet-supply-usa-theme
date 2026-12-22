@@ -70,18 +70,22 @@ def check_liquid_schemas_and_refs() -> None:
 
     # 1. Verify section schemas parse as JSON
     schema_count = 0
+    schema_ok = True
     for p in sorted(sections_dir.glob("*.liquid")):
         txt = p.read_text(encoding="utf-8")
         m = re.search(r"\{%\s*schema\s*%\}(.*?)\{%\s*endschema\s*%\}", txt, re.S)
         if not m:
             fail(f"Missing {{% schema %}} in {p.relative_to(ROOT)}")
+            schema_ok = False
             continue
         try:
             json.loads(m.group(1))
             schema_count += 1
         except Exception as exc:
             fail(f"Invalid schema JSON in {p.relative_to(ROOT)}: {exc}")
-    ok(f"All {schema_count} section schemas parsed as valid JSON")
+            schema_ok = False
+    if schema_ok:
+        ok(f"All {schema_count} section schemas parsed as valid JSON")
 
     # 2. Verify templates & section groups reference existing sections
     ref_ok = True
@@ -141,18 +145,79 @@ def check_balanced_liquid_tags() -> None:
         ok("All Liquid block tags balanced across all .liquid files")
 
 
+def parse_root_css_vars(css_text: str) -> dict[str, str]:
+    m = re.search(r":root\s*\{(.*?)\}", css_text, re.S)
+    if not m:
+        return {}
+    return {
+        k.strip(): v.strip()
+        for k, v in re.findall(r"--([a-z0-9-]+)\s*:\s*([^;]+);", m.group(1), re.I)
+    }
+
+
+def normalize_hex(val: str) -> str | None:
+    m = re.fullmatch(r"#([0-9a-fA-F]{6})", val.strip())
+    return f"#{m.group(1).upper()}" if m else None
+
+
 def check_contrast_tokens() -> None:
+    lock_path = ROOT / "CANONICAL_TRUTH.lock.json"
+    try:
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        locked_palette = lock["wcag_22_aa_palette"]
+    except Exception as exc:
+        fail(f"Contrast tokens: cannot read wcag_22_aa_palette from CANONICAL_TRUTH.lock.json: {exc}")
+        return
+
+    css_vars = parse_root_css_vars((ROOT / "assets/base.css").read_text(encoding="utf-8"))
+    settings_current = json.loads((ROOT / "config/settings_data.json").read_text(encoding="utf-8")).get("current", {})
+
+    palette_keys = [k for k, v in locked_palette.items() if k.startswith("color_") and isinstance(v, str)]
+    if not palette_keys:
+        fail("Contrast tokens: no color_* keys found in CANONICAL_TRUTH.lock.json wcag_22_aa_palette")
+        return
+
+    resolved: dict[str, str] = {}
+    drift_found = False
+    for key in palette_keys:
+        lock_hex = normalize_hex(locked_palette[key])
+        css_key = key.replace("_", "-")
+        css_raw = css_vars.get(css_key, "")
+        css_hex = normalize_hex(css_raw) if css_raw else None
+        set_raw = str(settings_current.get(key, ""))
+        set_hex = normalize_hex(set_raw) if set_raw else None
+
+        if not lock_hex:
+            fail(f"Contrast tokens: invalid hex '{locked_palette[key]}' for {key} in CANONICAL_TRUTH.lock.json")
+            drift_found = True
+            continue
+        if css_hex != lock_hex:
+            fail(f"assets/base.css --{css_key} ({css_raw or 'missing'}) != CANONICAL_TRUTH.lock.json ({lock_hex})")
+            drift_found = True
+        if set_hex != lock_hex:
+            fail(f"config/settings_data.json current.{key} ({set_raw or 'missing'}) != CANONICAL_TRUTH.lock.json ({lock_hex})")
+            drift_found = True
+        resolved[key] = css_hex or set_hex or lock_hex
+
+    if not drift_found:
+        ok(f"All {len(palette_keys)} palette tokens in assets/base.css and config/settings_data.json match CANONICAL_TRUTH.lock.json")
+
     pairs = [
-        ("#0F2537", "#FFFFFF", 14.0, "Primary text on card white"),
-        ("#0F2537", "#F8FAFC", 13.0, "Primary text on page bg"),
-        ("#334155", "#FFFFFF", 8.5, "Secondary text on card white"),
-        ("#1D4ED8", "#FFFFFF", 6.5, "Trust Royal Blue w/ white text"),
-        ("#C2410C", "#FFFFFF", 5.1, "Burnt Orange CTA w/ white text"),
-        ("#9A3412", "#FFFFFF", 7.0, "Burnt Orange hover w/ white text"),
-        ("#15803D", "#FFFFFF", 4.8, "Verified Green badge w/ white text"),
-        ("#FACC15", "#0F2537", 10.0, "Dark-surface focus halo vs navy"),
+        ("color_text_primary", "color_bg_card", 14.0, "Primary text on card white"),
+        ("color_text_primary", "color_bg_page", 13.0, "Primary text on page bg"),
+        ("color_text_secondary", "color_bg_card", 8.5, "Secondary text on card white"),
+        ("color_brand_primary", "color_bg_card", 6.5, "Trust Royal Blue w/ white text"),
+        ("color_cta_primary", "color_bg_card", 5.1, "Burnt Orange CTA w/ white text"),
+        ("color_cta_hover", "color_bg_card", 7.0, "Burnt Orange hover w/ white text"),
+        ("color_accent_badge", "color_bg_card", 4.8, "Verified Green badge w/ white text"),
+        ("color_focus_halo_dark", "color_text_primary", 10.0, "Dark-surface focus halo vs navy"),
     ]
-    for fg, bg, floor, label in pairs:
+    for fg_key, bg_key, floor, label in pairs:
+        fg = resolved.get(fg_key)
+        bg = resolved.get(bg_key)
+        if not fg or not bg:
+            fail(f"Contrast check skipped for {label}: missing resolved token ({fg_key}, {bg_key})")
+            continue
         ratio = contrast_ratio(fg, bg)
         if ratio < floor:
             fail(f"Contrast too low for {label}: {fg} vs {bg} = {ratio:.2f}:1 (< {floor}:1)")
@@ -247,17 +312,24 @@ def check_seo_and_geo() -> None:
     else:
         ok("card-product.liquid outputs clean canonical /products/ URLs without `within:`")
 
+    json_ld_ok = True
     for schema_type in ("Organization", "WebSite", "Product", "hasMerchantReturnPolicy", "shippingDetails", "aggregateRating", "BreadcrumbList", "Article", "FAQPage"):
         if schema_type not in json_ld:
             fail(f"seo-json-ld.liquid missing schema token: {schema_type}")
-    ok("seo-json-ld.liquid includes Organization, WebSite, Product, Return/Shipping, Rating, BreadcrumbList, Article, and FAQPage")
+            json_ld_ok = False
+    if json_ld_ok:
+        ok("seo-json-ld.liquid includes Organization, WebSite, Product, Return/Shipping, Rating, BreadcrumbList, Article, and FAQPage")
 
+    robots_ok = True
     for bot in ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "ClaudeBot", "Googlebot", "Google-Extended"):
         if bot not in robots:
             fail(f"robots.txt.liquid missing AI crawler rule for {bot}")
+            robots_ok = False
     if "Sitemap: https://petssupplyusa.com/sitemap.xml" not in robots:
         fail("robots.txt.liquid missing canonical sitemap declaration")
-    ok("robots.txt.liquid explicitly allows all 7 AI/search crawlers and declares canonical sitemap")
+        robots_ok = False
+    if robots_ok:
+        ok("robots.txt.liquid explicitly allows all 7 AI/search crawlers and declares canonical sitemap")
 
     guide_links = re.findall(r"https://petssupplyusa\.com/blogs/buying-guides/[a-z0-9-]+", llms)
     if len(guide_links) == 18:
@@ -446,10 +518,13 @@ def check_required_deliverables() -> None:
         ok("CI workflow npm install configuration matches repository lockfile state")
 
     cf_doc = (ROOT / "docs/CLOUDFLARE_SHOPIFY_SETUP.md").read_text(encoding="utf-8")
+    cf_ok = True
     for token in ("23.227.38.65", "shops.myshopify.com", "DNS Only", "support@petssupplyusa.com", "accessibility@petssupplyusa.com", "GPTBot", "PerplexityBot"):
         if token not in cf_doc:
             fail(f"Cloudflare doc missing required token: {token}")
-    ok("Cloudflare cutover guide includes exact DNS, gray-cloud, WAF, and Email Routing details")
+            cf_ok = False
+    if cf_ok:
+        ok("Cloudflare cutover guide includes exact DNS, gray-cloud, WAF, and Email Routing details")
 
 
 def main() -> int:
