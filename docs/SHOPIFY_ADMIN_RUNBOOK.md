@@ -39,8 +39,9 @@ python scripts/shopify_setup.py --dry-run
 # 2. Provision metafield definitions (pet_supply.*, guides.*) and /pages/accessibility
 python scripts/shopify_setup.py --apply
 
-# (Optional) Auto-create any missing core collections flagged above
-python scripts/shopify_setup.py --apply --create-missing-collections
+# Collections are audited read-only against CANONICAL_TRUTH.lock.json. Shopify owns
+# collection membership; no script creates collections. Fix any [MISSING] line in Shopify Admin
+# or update the lock.
 
 # 3. Full Admin catalog audit (checks alt text, vendor, USA Sourced tag, SKU, and pet_supply.* metafields)
 python scripts/audit_catalog.py --admin

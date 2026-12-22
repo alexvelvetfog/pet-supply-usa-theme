@@ -4,7 +4,16 @@
       "type": "hero-pet-pathway",
       "settings": {
         "heading": "Everyday Trust & Value for Dogs and Cats",
-        "subheading": "Curated, vet-smart essentials from West Paw, Farm To Pet, and Jeffers — clearly labeled for chew strength, materials, and easy washability."
+        "subheading": "Curated, vet-smart essentials from West Paw, Farm To Pet, and Jeffers — clearly labeled for chew strength, materials, and easy washability.",
+        "dog_treats_collection": "tasty-treats",
+        "dog_toys_collection": "toys",
+        "dog_beds_collection": "dog-beds",
+        "dog_leashes_collection": "leashes",
+        "dog_lick_mats_collection": "food-bowls-and-lick-mats",
+        "dog_grooming_collection": "shampoo-and-conditioner",
+        "cat_treats_collection": "cat-treats",
+        "cat_toys_collection": "cat-toys",
+        "cat_beds_collection": "cat-beds"
       }
     },
     "shop_by_need": {
@@ -13,41 +22,31 @@
         "need_chewers": {
           "type": "need",
           "settings": {
-            "title": "Tough Chewers",
-            "description": "Durable rubber & Zogoflex toys built to last.",
-            "url": "/collections/tough-chewers"
+            "collection": "chews-and-antlers"
           }
         },
         "need_calming": {
           "type": "need",
           "settings": {
-            "title": "Calming & Lick Mats",
-            "description": "Soothing enrichment for bath time and storms.",
-            "url": "/collections/calming-lick-mats"
+            "collection": "food-bowls-and-lick-mats"
           }
         },
         "need_beds": {
           "type": "need",
           "settings": {
-            "title": "Washable Beds",
-            "description": "Removable covers and machine-washable comfort.",
-            "url": "/collections/washable-beds"
+            "collection": "dog-beds"
           }
         },
         "need_treats": {
           "type": "need",
           "settings": {
-            "title": "Single-Ingredient Treats",
-            "description": "Clean, USA-sourced protein snacks.",
-            "url": "/collections/single-ingredient-treats"
+            "collection": "tasty-treats"
           }
         },
         "need_grooming": {
           "type": "need",
           "settings": {
-            "title": "Grooming Essentials",
-            "description": "Deshedding brushes, shampoos & nail care.",
-            "url": "/collections/grooming-essentials"
+            "collection": "shampoo-and-conditioner"
           }
         }
       },

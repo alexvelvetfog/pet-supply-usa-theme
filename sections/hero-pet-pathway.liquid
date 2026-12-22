@@ -17,44 +17,65 @@
       </div>
     </div>
 
-    <div class="pathway-grid">
-      <article class="pathway-card" data-pet-card="dog" aria-labelledby="DogPathwayHeading">
-        <div class="pathway-card__title">
-          <h2 id="DogPathwayHeading" class="mb-0">Shop Dog</h2>
-          <span class="badge badge--navy">6 Essentials</span>
-        </div>
-        <p class="mb-0">Durable toys, single-ingredient snacks, washable orthopedic beds, and calming enrichment built for real dog life.</p>
-        <ul class="pathway-links">
-          <li><a href="{{ section.settings.dog_treats_url | default: '/collections/dog-treats' }}">Treats</a></li>
-          <li><a href="{{ section.settings.dog_toys_url | default: '/collections/dog-toys' }}">Toys</a></li>
-          <li><a href="{{ section.settings.dog_beds_url | default: '/collections/washable-beds' }}">Beds</a></li>
-          <li><a href="{{ section.settings.dog_leashes_url | default: '/collections/dog-leashes' }}">Leashes</a></li>
-          <li><a href="{{ section.settings.dog_lick_mats_url | default: '/collections/calming-lick-mats' }}">Lick Mats</a></li>
-          <li><a href="{{ section.settings.dog_grooming_url | default: '/collections/grooming-essentials' }}">Grooming</a></li>
-        </ul>
-        <a href="{{ section.settings.dog_all_url | default: '/collections/dogs' }}" class="btn btn--cta">
-          Shop All Dog Supplies
-        </a>
-      </article>
+    {%- comment -%}
+      Pathway links are Shopify collections picked in the theme editor (Shopify is the
+      source of truth for membership and URLs). A link is rendered only when its
+      collection is set and contains products; the badge counts the rendered links.
+    {%- endcomment -%}
+    {%- assign link_keys = 'treats,toys,beds,leashes,lick_mats,grooming' | split: ',' -%}
+    {%- assign link_labels = 'Treats,Toys,Beds,Leashes,Lick Mats,Grooming' | split: ',' -%}
 
-      <article class="pathway-card" data-pet-card="cat" aria-labelledby="CatPathwayHeading">
-        <div class="pathway-card__title">
-          <h2 id="CatPathwayHeading" class="mb-0">Shop Cat</h2>
-          <span class="badge badge--navy">6 Essentials</span>
-        </div>
-        <p class="mb-0">High-protein dehydrated treats, interactive enrichment toys, cozy washable beds, and gentle coat care for indoor cats.</p>
-        <ul class="pathway-links">
-          <li><a href="{{ section.settings.cat_treats_url | default: '/collections/cat-treats' }}">Treats</a></li>
-          <li><a href="{{ section.settings.cat_toys_url | default: '/collections/cat-toys' }}">Toys</a></li>
-          <li><a href="{{ section.settings.cat_beds_url | default: '/collections/cat-beds' }}">Beds</a></li>
-          <li><a href="{{ section.settings.cat_leashes_url | default: '/collections/cat-harnesses' }}">Leashes</a></li>
-          <li><a href="{{ section.settings.cat_lick_mats_url | default: '/collections/calming-lick-mats' }}">Lick Mats</a></li>
-          <li><a href="{{ section.settings.cat_grooming_url | default: '/collections/grooming-essentials' }}">Grooming</a></li>
-        </ul>
-        <a href="{{ section.settings.cat_all_url | default: '/collections/cats' }}" class="btn btn--primary">
-          Shop All Cat Supplies
-        </a>
-      </article>
+    <div class="pathway-grid">
+      {%- for pet in (1..2) -%}
+        {%- if forloop.first -%}
+          {%- assign pet_key = 'dog' -%}
+          {%- assign pet_name = 'Dog' -%}
+          {%- assign pet_heading_id = 'DogPathwayHeading' -%}
+          {%- assign pet_btn_class = 'btn btn--cta' -%}
+          {%- assign pet_copy = 'Durable toys, single-ingredient snacks, washable orthopedic beds, and calming enrichment built for real dog life.' -%}
+        {%- else -%}
+          {%- assign pet_key = 'cat' -%}
+          {%- assign pet_name = 'Cat' -%}
+          {%- assign pet_heading_id = 'CatPathwayHeading' -%}
+          {%- assign pet_btn_class = 'btn btn--primary' -%}
+          {%- assign pet_copy = 'High-protein dehydrated treats, interactive enrichment toys, cozy washable beds, and gentle coat care for indoor cats.' -%}
+        {%- endif -%}
+
+        {%- assign link_count = 0 -%}
+        {%- capture pet_links -%}
+          {%- for link_key in link_keys -%}
+            {%- assign setting_id = pet_key | append: '_' | append: link_key | append: '_collection' -%}
+            {%- assign link_collection = section.settings[setting_id] -%}
+            {%- if link_collection != blank and link_collection.products_count > 0 -%}
+              {%- assign link_count = link_count | plus: 1 -%}
+              <li><a href="{{ link_collection.url }}">{{ link_labels[forloop.index0] }}</a></li>
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+
+        {%- assign all_setting_id = pet_key | append: '_all_collection' -%}
+        {%- assign all_collection = section.settings[all_setting_id] -%}
+
+        <article class="pathway-card" data-pet-card="{{ pet_key }}" aria-labelledby="{{ pet_heading_id }}">
+          <div class="pathway-card__title">
+            <h2 id="{{ pet_heading_id }}" class="mb-0">Shop {{ pet_name }}</h2>
+            {%- if link_count > 0 -%}
+              <span class="badge badge--navy">{{ link_count }} {% if link_count == 1 %}Category{% else %}Categories{% endif %}</span>
+            {%- endif -%}
+          </div>
+          <p class="mb-0">{{ pet_copy }}</p>
+          {%- if link_count > 0 -%}
+            <ul class="pathway-links">
+              {{ pet_links }}
+            </ul>
+          {%- endif -%}
+          {%- if all_collection != blank and all_collection.products_count > 0 -%}
+            <a href="{{ all_collection.url }}" class="{{ pet_btn_class }}">Shop All {{ all_collection.title | escape }}</a>
+          {%- else -%}
+            <a href="{{ routes.all_products_collection_url }}" class="{{ pet_btn_class }}">Shop All Products</a>
+          {%- endif -%}
+        </article>
+      {%- endfor -%}
     </div>
   </div>
 </section>
@@ -75,20 +96,30 @@
       "label": "Subheading",
       "default": "Curated, vet-smart essentials from West Paw, Farm To Pet, and Jeffers — clearly labeled for chew strength, materials, and easy washability."
     },
-    { "type": "url", "id": "dog_all_url", "label": "All Dog URL" },
-    { "type": "url", "id": "dog_treats_url", "label": "Dog Treats URL" },
-    { "type": "url", "id": "dog_toys_url", "label": "Dog Toys URL" },
-    { "type": "url", "id": "dog_beds_url", "label": "Dog Beds URL" },
-    { "type": "url", "id": "dog_leashes_url", "label": "Dog Leashes URL" },
-    { "type": "url", "id": "dog_lick_mats_url", "label": "Dog Lick Mats URL" },
-    { "type": "url", "id": "dog_grooming_url", "label": "Dog Grooming URL" },
-    { "type": "url", "id": "cat_all_url", "label": "All Cat URL" },
-    { "type": "url", "id": "cat_treats_url", "label": "Cat Treats URL" },
-    { "type": "url", "id": "cat_toys_url", "label": "Cat Toys URL" },
-    { "type": "url", "id": "cat_beds_url", "label": "Cat Beds URL" },
-    { "type": "url", "id": "cat_leashes_url", "label": "Cat Leashes / Harnesses URL" },
-    { "type": "url", "id": "cat_lick_mats_url", "label": "Cat Lick Mats URL" },
-    { "type": "url", "id": "cat_grooming_url", "label": "Cat Grooming URL" }
+    {
+      "type": "header",
+      "content": "Dog pathway collections",
+      "info": "Links show only when the collection is set and has products."
+    },
+    { "type": "collection", "id": "dog_all_collection", "label": "\"Shop All\" button (blank = all products)" },
+    { "type": "collection", "id": "dog_treats_collection", "label": "Treats" },
+    { "type": "collection", "id": "dog_toys_collection", "label": "Toys" },
+    { "type": "collection", "id": "dog_beds_collection", "label": "Beds" },
+    { "type": "collection", "id": "dog_leashes_collection", "label": "Leashes" },
+    { "type": "collection", "id": "dog_lick_mats_collection", "label": "Lick Mats" },
+    { "type": "collection", "id": "dog_grooming_collection", "label": "Grooming" },
+    {
+      "type": "header",
+      "content": "Cat pathway collections",
+      "info": "Links show only when the collection is set and has products."
+    },
+    { "type": "collection", "id": "cat_all_collection", "label": "\"Shop All\" button (blank = all products)" },
+    { "type": "collection", "id": "cat_treats_collection", "label": "Treats" },
+    { "type": "collection", "id": "cat_toys_collection", "label": "Toys" },
+    { "type": "collection", "id": "cat_beds_collection", "label": "Beds" },
+    { "type": "collection", "id": "cat_leashes_collection", "label": "Leashes" },
+    { "type": "collection", "id": "cat_lick_mats_collection", "label": "Lick Mats" },
+    { "type": "collection", "id": "cat_grooming_collection", "label": "Grooming" }
   ],
   "presets": [
     {

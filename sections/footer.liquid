@@ -18,13 +18,19 @@
       <nav aria-label="Shop categories">
         <h3>Shop by Pet &amp; Need</h3>
         <ul class="site-footer__list">
-          <li><a href="/collections/dogs">Shop Dogs</a></li>
-          <li><a href="/collections/cats">Shop Cats</a></li>
-          <li><a href="/collections/tough-chewers">Tough Chewers</a></li>
-          <li><a href="/collections/calming-lick-mats">Calming &amp; Lick Mats</a></li>
-          <li><a href="/collections/washable-beds">Washable Beds</a></li>
-          <li><a href="/collections/single-ingredient-treats">Single-Ingredient Treats</a></li>
-          <li><a href="/collections/grooming-essentials">Grooming Essentials</a></li>
+          {%- assign shop_menu = linklists[section.settings.shop_menu] -%}
+          {%- if section.settings.shop_menu != blank and shop_menu.links.size > 0 -%}
+            {%- for link in shop_menu.links -%}
+              <li><a href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.title | escape }}</a></li>
+            {%- endfor -%}
+          {%- else -%}
+            <li><a href="/collections/all">All Products</a></li>
+            <li><a href="/collections/chews-and-antlers">Chews &amp; Antlers</a></li>
+            <li><a href="/collections/food-bowls-and-lick-mats">Lick Mats &amp; Bowls</a></li>
+            <li><a href="/collections/dog-beds">Dog Beds</a></li>
+            <li><a href="/collections/tasty-treats">Treats</a></li>
+            <li><a href="/collections/shampoo-and-conditioner">Shampoo &amp; Conditioner</a></li>
+          {%- endif -%}
         </ul>
       </nav>
 
@@ -102,6 +108,12 @@
 {
   "name": "Footer",
   "settings": [
+    {
+      "type": "link_list",
+      "id": "shop_menu",
+      "label": "Shop categories menu",
+      "info": "Pick a Shopify navigation menu. Leave blank to show the built-in category links."
+    },
     {
       "type": "checkbox",
       "id": "show_newsletter",

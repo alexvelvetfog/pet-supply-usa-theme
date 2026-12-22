@@ -7,7 +7,9 @@ Never prints or logs SHOPIFY_ADMIN_TOKEN.
 Usage:
   python scripts/shopify_setup.py --dry-run
   python scripts/shopify_setup.py --apply
-  python scripts/shopify_setup.py --apply --create-missing-collections
+
+Collections are audited read-only against CANONICAL_TRUTH.lock.json. Shopify is the
+source of truth for collection membership; this script never creates collections.
 """
 from __future__ import annotations
 
@@ -82,102 +84,17 @@ ARTICLE_METAFIELDS = [
     },
 ]
 
-CORE_COLLECTIONS = [
-    (
-        "dogs",
-        "Dogs",
-        {
-            "appliedDisjunctively": True,
-            "rules": [
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "dog"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "puppy"},
-                {"column": "TAG", "relation": "EQUALS", "condition": "dog"},
-                {"column": "VENDOR", "relation": "EQUALS", "condition": "West Paw"},
-            ],
-        },
-    ),
-    (
-        "cats",
-        "Cats",
-        {
-            "appliedDisjunctively": True,
-            "rules": [
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "cat"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "kitten"},
-                {"column": "TAG", "relation": "EQUALS", "condition": "cat"},
-            ],
-        },
-    ),
-    (
-        "tough-chewers",
-        "Tough Chewers",
-        {
-            "appliedDisjunctively": True,
-            "rules": [
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "tough"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "antler"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "zisc"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "toppl"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "tux"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "drifty"},
-            ],
-        },
-    ),
-    (
-        "calming-lick-mats",
-        "Calming & Lick Mats",
-        {
-            "appliedDisjunctively": True,
-            "rules": [
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "lick mat"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "feast mat"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "slow feeder"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "toppl"},
-            ],
-        },
-    ),
-    (
-        "washable-beds",
-        "Washable Beds",
-        {
-            "appliedDisjunctively": True,
-            "rules": [
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "bed"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "blanket"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "crate pad"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "mat"},
-            ],
-        },
-    ),
-    (
-        "single-ingredient-treats",
-        "Single-Ingredient Treats",
-        {
-            "appliedDisjunctively": True,
-            "rules": [
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "single ingredient"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "single-ingredient"},
-                {"column": "VENDOR", "relation": "EQUALS", "condition": "Farm To Pet"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "freeze-dried"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "beef stick"},
-            ],
-        },
-    ),
-    (
-        "grooming-essentials",
-        "Grooming Essentials",
-        {
-            "appliedDisjunctively": True,
-            "rules": [
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "shampoo"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "conditioner"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "paw balm"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "hair remover"},
-                {"column": "TITLE", "relation": "CONTAINS", "condition": "scrub"},
-            ],
-        },
-    ),
-]
+LOCK_PATH = ROOT / "CANONICAL_TRUTH.lock.json"
+
+
+def load_locked_collection_handles() -> list[str]:
+    """Collection handles come from the human-owned lock. Shopify owns membership;
+    this script never creates collections or writes collection rules."""
+    lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    handles = lock["catalog_and_content_architecture"]["canonical_collection_handles"]
+    if not handles or not all(isinstance(h, str) and h for h in handles):
+        raise SystemExit(f"ERROR: canonical_collection_handles missing or invalid in {LOCK_PATH.name}")
+    return list(handles)
 
 
 def load_env(env_path: Path) -> dict[str, str]:
@@ -226,7 +143,7 @@ class ShopifyGraphQLClient:
         return body.get("data", {})
 
 
-def print_dry_run_plan(shop: str, api_version: str, create_missing: bool) -> None:
+def print_dry_run_plan(shop: str, api_version: str) -> None:
     print("=== Pet Supply USA — Shopify Admin Setup (DRY RUN) ===")
     print(f"Target Store : {shop}")
     print(f"API Version  : {api_version}")
@@ -244,9 +161,9 @@ def print_dry_run_plan(shop: str, api_version: str, create_missing: bool) -> Non
     print("[3] Planned Page Provisioning:")
     print("  - /pages/accessibility | title='Accessibility Statement' | templateSuffix='accessibility' | published=true")
     print()
-    print("[4] Core Collections to Audit" + (" (+ create if missing)" if create_missing else " (audit only)") + ":")
-    for handle, title, _rule_set in CORE_COLLECTIONS:
-        print(f"  - /collections/{handle} ({title})")
+    print("[4] Locked Collections to Audit (read-only; from CANONICAL_TRUTH.lock.json):")
+    for handle in load_locked_collection_handles():
+        print(f"  - /collections/{handle}")
     print()
     print("[5] Store Parity Checks:")
     print("  - Discount code WELCOME10 (10% off, active)")
@@ -386,37 +303,24 @@ def ensure_accessibility_page(client: ShopifyGraphQLClient, apply_changes: bool)
     return f"[CREATED] /pages/accessibility ({res['page']['id']})"
 
 
-def audit_collections(client: ShopifyGraphQLClient, apply_changes: bool, create_missing: bool) -> list[str]:
+def audit_collections(client: ShopifyGraphQLClient) -> list[str]:
+    """Read-only: report whether each locked collection handle exists in Shopify."""
     out = []
     q = """
     query($handle: String!) {
       collectionByHandle(handle: $handle) { id title handle productsCount { count } }
     }
     """
-    create_m = """
-    mutation($input: CollectionInput!) {
-      collectionCreate(input: $input) {
-        collection { id handle title }
-        userErrors { field message }
-      }
-    }
-    """
-    for handle, title, rule_set in CORE_COLLECTIONS:
+    for handle in load_locked_collection_handles():
         col = client.query(q, {"handle": handle}).get("collectionByHandle")
         if col:
             cnt = (col.get("productsCount") or {}).get("count", "?")
             out.append(f"[OK] /collections/{handle} ('{col['title']}', {cnt} products)")
-        elif create_missing and apply_changes:
-            res = client.query(
-                create_m,
-                {"input": {"title": title, "handle": handle, "ruleSet": rule_set}},
-            )["collectionCreate"]
-            if res["userErrors"]:
-                out.append(f"[FAIL] /collections/{handle}: {res['userErrors']}")
-            else:
-                out.append(f"[CREATED] /collections/{handle} ('{title}', smart ruleSet applied)")
         else:
-            out.append(f"[MISSING] /collections/{handle} ('{title}') — pass --create-missing-collections --apply to create")
+            out.append(
+                f"[MISSING] /collections/{handle} is in CANONICAL_TRUTH.lock.json but not in Shopify "
+                "(human: restore it in Shopify Admin or update the lock)"
+            )
     return out
 
 
@@ -523,7 +427,6 @@ def main() -> int:
     mode.add_argument("--dry-run", action="store_true", default=True, help="Print planned changes without mutating")
     mode.add_argument("--apply", action="store_true", help="Execute live Admin GraphQL mutations")
     parser.add_argument("--env-file", default=str(ROOT / ".env"), help="Path to .env file")
-    parser.add_argument("--create-missing-collections", action="store_true", help="Create missing core collections when --apply is set")
     args = parser.parse_args()
 
     apply_changes = bool(args.apply)
@@ -536,7 +439,7 @@ def main() -> int:
         if apply_changes:
             print("ERROR: SHOPIFY_ADMIN_TOKEN is missing. Copy .env.example to .env and add your Custom App token.", file=sys.stderr)
             return 1
-        print_dry_run_plan(shop, api_version, args.create_missing_collections)
+        print_dry_run_plan(shop, api_version)
         return 0
 
     client = ShopifyGraphQLClient(shop, token, api_version)
@@ -556,8 +459,8 @@ def main() -> int:
     print("\n[3] Accessibility Statement Page (/pages/accessibility)")
     print(" ", ensure_accessibility_page(client, apply_changes))
 
-    print("\n[4] Core Collections Audit")
-    for line in audit_collections(client, apply_changes, args.create_missing_collections):
+    print("\n[4] Locked Collections Audit (read-only)")
+    for line in audit_collections(client):
         print(" ", line)
 
     print("\n[5] Promo, Shipping & Return Parity Audit")

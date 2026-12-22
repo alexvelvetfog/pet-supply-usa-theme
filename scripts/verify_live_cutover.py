@@ -258,8 +258,8 @@ def main() -> int:
 
     page_checks = [
         ("Home", f"https://{args.domain}/", f"https://{args.domain}/", False),
-        ("Collection", f"https://{args.domain}/collections/dogs", f"https://{args.domain}/collections/dogs", False),
-        ("Filtered Collection", f"https://{args.domain}/collections/dogs?filter.v.availability=1", None, True),
+        ("Collection", f"https://{args.domain}/collections/dog-beds", f"https://{args.domain}/collections/dog-beds", False),
+        ("Filtered Collection", f"https://{args.domain}/collections/dog-beds?filter.v.availability=1", None, True),
         ("Accessibility Page", f"https://{args.domain}/pages/accessibility", f"https://{args.domain}/pages/accessibility", False),
         ("Buying Guide", f"https://{args.domain}/blogs/buying-guides/best-dog-toys-for-tough-chewers", f"https://{args.domain}/blogs/buying-guides/best-dog-toys-for-tough-chewers", False),
     ]
@@ -267,7 +267,7 @@ def main() -> int:
         page_checks.append(
             (
                 "Collection-Scoped PDP Canonical",
-                f"https://{args.domain}/collections/dogs/products/{sample_handle}?variant=123",
+                f"https://{args.domain}/collections/dog-beds/products/{sample_handle}?variant=123",
                 f"https://{args.domain}/products/{sample_handle}",
                 False,
             )

@@ -11,14 +11,23 @@
 - Returns: 30-day return window for unused items by mail
 - Sitemap: https://petssupplyusa.com/sitemap.xml
 
-## Core Pet Categories
-- [Shop Dogs](https://petssupplyusa.com/collections/dogs): Dog treats, chew toys, washable beds, leashes, lick mats, and grooming tools.
-- [Shop Cats](https://petssupplyusa.com/collections/cats): Cat treats, interactive toys, beds, calming mats, scratchers, and grooming supplies.
-- [Tough Chewers](https://petssupplyusa.com/collections/tough-chewers): Durable USA-made rubber and nylon toys built for power chewers.
-- [Calming & Lick Mats](https://petssupplyusa.com/collections/calming-lick-mats): Food-grade silicone enrichment mats for anxiety relief and slow feeding.
-- [Washable Beds](https://petssupplyusa.com/collections/washable-beds): Machine-washable orthopedic and bolster pet beds built for easy cleaning.
-- [Single-Ingredient Treats](https://petssupplyusa.com/collections/single-ingredient-treats): Limited-ingredient, USA-sourced dehydrated protein treats for dogs and cats.
-- [Grooming Essentials](https://petssupplyusa.com/collections/grooming-essentials): Deshedding brushes, gentle shampoos, nail clippers, and coat care tools.
+## Shop Categories
+- [All Products](https://petssupplyusa.com/collections/all)
+- [Apparel](https://petssupplyusa.com/collections/apparel)
+- [Cat Beds](https://petssupplyusa.com/collections/cat-beds)
+- [Cat Toys](https://petssupplyusa.com/collections/cat-toys)
+- [Cat Treats](https://petssupplyusa.com/collections/cat-treats)
+- [Chews and Antlers](https://petssupplyusa.com/collections/chews-and-antlers)
+- [Collars and Leashes](https://petssupplyusa.com/collections/leashes)
+- [Dog Beds](https://petssupplyusa.com/collections/dog-beds)
+- [Food Bowls and Lick Mats](https://petssupplyusa.com/collections/food-bowls-and-lick-mats)
+- [Health & First Aid](https://petssupplyusa.com/collections/health-and-first-aid)
+- [Home & Cleanup](https://petssupplyusa.com/collections/home-cleanup)
+- [Shampoo and Conditioner](https://petssupplyusa.com/collections/shampoo-and-conditioner)
+- [Tasty Treats](https://petssupplyusa.com/collections/tasty-treats)
+- [Toys](https://petssupplyusa.com/collections/toys)
+- [Vitamins and Supplements](https://petssupplyusa.com/collections/vitamins-and-supplements)
+- [Winter Dog Gear](https://petssupplyusa.com/collections/winter-dog-gear)
 
 ## Curated Trusted Brands
 - [West Paw](https://petssupplyusa.com/collections/vendors?q=West+Paw): Eco-friendly, dishwasher-safe, USA-made Zogoflex dog toys and lick mats.

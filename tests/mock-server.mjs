@@ -64,8 +64,8 @@ function renderShell({ title, bodyClass, mainHtml, jsonLd, canonical }) {
       <nav class="site-header__nav" aria-label="Primary navigation">
         <div class="container">
           <ul class="site-header__nav-list">
-            <li><a href="/collections/dogs" class="site-header__nav-link">Dogs</a></li>
-            <li><a href="/collections/cats" class="site-header__nav-link">Cats</a></li>
+            <li><a href="/collections/dog-beds" class="site-header__nav-link">Dog Beds</a></li>
+            <li><a href="/collections/all" class="site-header__nav-link">All Products</a></li>
             <li><a href="/blogs/buying-guides" class="site-header__nav-link">Buying Guides</a></li>
             <li><a href="/pages/accessibility" class="site-header__nav-link">Accessibility</a></li>
           </ul>
@@ -128,7 +128,7 @@ function renderShell({ title, bodyClass, mainHtml, jsonLd, canonical }) {
     <div class="drawer__body">
       <nav aria-label="Mobile navigation">
         <ul class="site-footer__list">
-          <li><a href="/collections/dogs" class="site-header__nav-link">Shop Dogs</a></li>
+          <li><a href="/collections/dog-beds" class="site-header__nav-link">Dog Beds</a></li>
           <li><a href="/pages/accessibility" class="site-header__nav-link">Accessibility Statement</a></li>
         </ul>
       </nav>
@@ -155,20 +155,20 @@ const routes = {
           <button type="button" class="pet-toggle__btn" data-pet-toggle="cat" aria-pressed="false">Shop Cat</button>
         </div>
         <div class="pathway-grid">
-          <article class="pathway-card" data-pet-card="dog"><h2>Shop Dog</h2><a href="/collections/dogs" class="btn btn--cta">Shop Dog Supplies</a></article>
-          <article class="pathway-card" data-pet-card="cat"><h2>Shop Cat</h2><a href="/collections/cats" class="btn btn--primary">Shop Cat Supplies</a></article>
+          <article class="pathway-card" data-pet-card="dog"><h2>Shop Dog</h2><a href="/collections/all" class="btn btn--cta">Shop All Products</a></article>
+          <article class="pathway-card" data-pet-card="cat"><h2>Shop Cat</h2><a href="/collections/all" class="btn btn--primary">Shop All Products</a></article>
         </div>
       </div>
     </section>`,
   }),
-  '/collections/dogs': () => renderShell({
-    title: 'Dog Supplies',
+  '/collections/dog-beds': () => renderShell({
+    title: 'Dog Beds',
     bodyClass: 'template-collection',
-    canonical: 'https://petssupplyusa.com/collections/dogs',
+    canonical: 'https://petssupplyusa.com/collections/dog-beds',
     jsonLd: { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [] },
     mainHtml: `<section class="section-pad"><div class="container">
-      <h1>Dog Supplies</h1>
-      <form method="get" action="/collections/dogs" class="filter-bar" aria-label="Filter products">
+      <h1>Dog Beds</h1>
+      <form method="get" action="/collections/dog-beds" class="filter-bar" aria-label="Filter products">
         <div class="filter-bar__groups">
           <details class="filter-group" open>
             <summary class="filter-group__summary"><span>Brand</span><span class="badge badge--navy">1</span></summary>
@@ -185,11 +185,11 @@ const routes = {
         </div>
         <div class="filter-bar__actions">
           <button type="submit" class="btn btn--primary">Apply Filters</button>
-          <a href="/collections/dogs" class="btn btn--secondary">Clear all filters</a>
+          <a href="/collections/dog-beds" class="btn btn--secondary">Clear all filters</a>
         </div>
       </form>
       <div class="active-filters" role="region" aria-label="Active filters">
-        <a href="/collections/dogs" class="filter-chip" aria-label="Remove filter: Brand: West Paw"><span>Brand: West Paw</span><span aria-hidden="true">&times;</span></a>
+        <a href="/collections/dog-beds" class="filter-chip" aria-label="Remove filter: Brand: West Paw"><span>Brand: West Paw</span><span aria-hidden="true">&times;</span></a>
       </div>
       <ul class="product-grid">
         <li><article class="product-card">

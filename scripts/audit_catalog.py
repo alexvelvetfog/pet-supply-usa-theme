@@ -62,15 +62,16 @@ PLACEHOLDER_PATTERN = re.compile(
     re.IGNORECASE,
 )
 TRUSTED_VENDORS = {"West Paw", "Farm To Pet", "Jeffers"}
-CORE_COLLECTIONS = [
-    "dogs",
-    "cats",
-    "tough-chewers",
-    "calming-lick-mats",
-    "washable-beds",
-    "single-ingredient-treats",
-    "grooming-essentials",
-]
+LOCK_PATH = ROOT / "CANONICAL_TRUTH.lock.json"
+
+
+def load_locked_collection_handles() -> list[str]:
+    """Collection handles come from the human-owned lock; Shopify owns membership."""
+    lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    handles = lock["catalog_and_content_architecture"]["canonical_collection_handles"]
+    if not handles or not all(isinstance(h, str) and h for h in handles):
+        raise SystemExit(f"ERROR: canonical_collection_handles missing or invalid in {LOCK_PATH.name}")
+    return list(handles)
 
 
 def load_env(env_path: Path) -> dict[str, str]:
@@ -341,13 +342,13 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
         f"- **Collections Discovered:** {len(snapshot['collections'])}",
         f"- **Blog / Guide URLs Discovered:** {len(snapshot['blog_urls'])}",
         "",
-        "## 1. Core Theme Collections Parity",
+        "## 1. Locked Collections vs. Live Shopify",
         "",
-        "| Collection Handle | Status |",
+        "| Collection Handle (CANONICAL_TRUTH.lock.json) | Live Status |",
         "|---|---|",
     ]
-    for h in CORE_COLLECTIONS:
-        lines.append(f"| `/collections/{h}` | {'PRESENT' if h in existing_col_handles else 'MISSING — create or map in Shopify Admin'} |")
+    for h in load_locked_collection_handles():
+        lines.append(f"| `/collections/{h}` | {'PRESENT' if h in existing_col_handles else 'MISSING in Shopify — human: restore in Shopify Admin or update the lock'} |")
 
     lines += [
         "",

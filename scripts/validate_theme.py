@@ -293,6 +293,70 @@ def check_seo_and_geo() -> None:
         fail("sections/main-article.liquid missing metafield FAQ guard against duplicate FAQPage JSON-LD")
 
 
+def check_collection_grounding() -> None:
+    """G-GROUND: every collection handle referenced by theme, data, llms.txt, scripts, or tests
+    must be in CANONICAL_TRUTH.lock.json (plus Shopify built-ins `all` and `vendors`).
+    Shopify owns collection membership; the lock pins which handles may be linked."""
+    lock_path = ROOT / "CANONICAL_TRUTH.lock.json"
+    try:
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        locked = lock["catalog_and_content_architecture"]["canonical_collection_handles"]
+    except Exception as exc:
+        fail(f"Collection grounding: cannot read canonical_collection_handles from CANONICAL_TRUTH.lock.json: {exc}")
+        return
+    if not locked:
+        fail("Collection grounding: canonical_collection_handles is empty in CANONICAL_TRUTH.lock.json")
+        return
+    allowed = set(locked) | {"all", "vendors"}
+
+    scan: list[Path] = []
+    for folder in ("layout", "sections", "snippets", "templates", "assets", "config", "locales", "scripts", "tests"):
+        base = ROOT / folder
+        if base.exists():
+            scan += [p for p in base.rglob("*") if p.is_file() and p.suffix in {".liquid", ".json", ".js", ".mjs", ".ts", ".py"}]
+    scan += sorted((ROOT / "data").glob("*.json"))
+    scan.append(ROOT / "docs/llms.txt")
+
+    url_re = re.compile(r"/collections/([a-z0-9][a-z0-9-]*)")
+    liquid_re = re.compile(r"\bcollections\[\s*['\"]([^'\"]+)['\"]\s*\]")
+
+    def json_collection_settings(node, out: list[str]) -> None:
+        if isinstance(node, dict):
+            for key, val in node.items():
+                if isinstance(val, str) and (key == "collection" or key.endswith("_collection")) and val:
+                    out.append(val)
+                else:
+                    json_collection_settings(val, out)
+        elif isinstance(node, list):
+            for item in node:
+                json_collection_settings(item, out)
+
+    bad: list[str] = []
+    files_checked = 0
+    for p in sorted(set(scan)):
+        if not p.exists():
+            fail(f"Collection grounding: expected file missing: {p.relative_to(ROOT)}")
+            continue
+        if p == Path(__file__).resolve():
+            continue
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        files_checked += 1
+        handles = url_re.findall(txt) + liquid_re.findall(txt)
+        if p.suffix == ".json" and p.parent.name in {"templates", "config", "sections", "customers"}:
+            try:
+                json_collection_settings(json.loads(txt), handles)
+            except Exception:
+                pass  # invalid JSON is reported by check_json_files()
+        for h in sorted(set(handles)):
+            if h not in allowed:
+                bad.append(f"{p.relative_to(ROOT)} -> {h}")
+
+    if bad:
+        fail(f"Collection handles not in CANONICAL_TRUTH.lock.json: {'; '.join(bad)}")
+    else:
+        ok(f"All collection references in {files_checked} theme/data/script/test files resolve to the {len(locked)} locked handles (+ all, vendors)")
+
+
 def check_liquid_syntax_and_locales() -> None:
     loc = json.loads((ROOT / "locales/en.default.json").read_text(encoding="utf-8"))
     schema = json.loads((ROOT / "config/settings_schema.json").read_text(encoding="utf-8"))
@@ -397,6 +461,7 @@ def main() -> int:
     check_no_overlays()
     check_wcag_guards()
     check_seo_and_geo()
+    check_collection_grounding()
     check_required_deliverables()
 
     print("=== Pet Supply USA Theme Validation Report ===")

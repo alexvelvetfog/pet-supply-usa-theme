@@ -6,7 +6,7 @@ const BANNED_OVERLAYS = /accessibe|userway|audioeye|equalweb|acsbapp/i;
 
 const TARGET_ROUTES = [
   { name: 'Home', path: '/' },
-  { name: 'Collection', path: '/collections/dogs' },
+  { name: 'Collection', path: '/collections/dog-beds' },
   { name: 'PDP', path: '/products/toppl' },
   { name: 'Buying Guide Article', path: '/blogs/buying-guides/best-dog-toys-for-tough-chewers' },
   { name: 'Accessibility Statement', path: '/pages/accessibility' },
@@ -101,7 +101,7 @@ test('Cart Drawer traps focus, passes axe-core, closes on Escape, and restores f
 });
 
 test('Collection faceted filter controls meet 44x44px target size (WCAG 2.5.8)', async ({ page }) => {
-  await page.goto('/collections/dogs', { waitUntil: 'networkidle' });
+  await page.goto('/collections/dog-beds', { waitUntil: 'networkidle' });
 
   const smallFilterTargets = await page
     .locator('.filter-group__summary:visible, .filter-check:visible, .filter-chip:visible')
