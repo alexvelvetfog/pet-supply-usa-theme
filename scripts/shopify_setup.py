@@ -19,10 +19,12 @@ import os
 import sys
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_SNAPSHOT_DIR = ROOT / "data" / "snapshots"
 
 PRODUCT_METAFIELDS = [
     {
@@ -421,19 +423,223 @@ def audit_promo_shipping_returns(client: ShopifyGraphQLClient) -> list[str]:
     return out
 
 
+def capture_pre_mutation_snapshot(client: ShopifyGraphQLClient) -> dict[str, Any]:
+    """Capture read-only pre-change state for all mutable Shopify Admin targets."""
+    mf_q = """
+    query($ownerType: MetafieldOwnerType!, $namespace: String!, $key: String!) {
+      metafieldDefinitions(first: 1, ownerType: $ownerType, namespace: $namespace, key: $key) {
+        nodes { id namespace key name type { name } pinnedPosition access { storefront } }
+      }
+    }
+    """
+    mf_snapshots: list[dict[str, Any]] = []
+    for defn in PRODUCT_METAFIELDS + ARTICLE_METAFIELDS:
+        nodes = (
+            client.query(
+                mf_q,
+                {"ownerType": defn["ownerType"], "namespace": defn["namespace"], "key": defn["key"]},
+            )
+            .get("metafieldDefinitions", {})
+            .get("nodes", [])
+        )
+        if nodes:
+            existing = nodes[0]
+            mf_snapshots.append(
+                {
+                    "ownerType": defn["ownerType"],
+                    "namespace": defn["namespace"],
+                    "key": defn["key"],
+                    "existed": True,
+                    "id": existing["id"],
+                    "name": existing.get("name"),
+                    "type": (existing.get("type") or {}).get("name"),
+                    "pinnedPosition": existing.get("pinnedPosition"),
+                    "storefront": (existing.get("access") or {}).get("storefront"),
+                }
+            )
+        else:
+            mf_snapshots.append(
+                {
+                    "ownerType": defn["ownerType"],
+                    "namespace": defn["namespace"],
+                    "key": defn["key"],
+                    "existed": False,
+                    "id": None,
+                }
+            )
+
+    page_q = """
+    query {
+      pages(first: 5, query: "handle:accessibility") {
+        nodes { id title handle templateSuffix isPublished body }
+      }
+    }
+    """
+    page_nodes = client.query(page_q).get("pages", {}).get("nodes", [])
+    matching = [n for n in page_nodes if n.get("handle") == "accessibility"]
+    if matching:
+        p = matching[0]
+        page_snapshot: dict[str, Any] = {
+            "existed": True,
+            "id": p["id"],
+            "title": p.get("title"),
+            "handle": p.get("handle"),
+            "templateSuffix": p.get("templateSuffix"),
+            "isPublished": p.get("isPublished"),
+            "body": p.get("body"),
+        }
+    else:
+        page_snapshot = {"existed": False, "handle": "accessibility", "id": None}
+
+    return {
+        "schema_version": "1.0.0",
+        "script": "shopify_setup",
+        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "shop": client.shop,
+        "api_version": client.api_version,
+        "metafield_definitions": mf_snapshots,
+        "accessibility_page": page_snapshot,
+    }
+
+
+def save_snapshot(snapshot: dict[str, Any], snapshot_dir: Path) -> Path:
+    snapshot_dir.mkdir(parents=True, exist_ok=True)
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    out_path = snapshot_dir / f"shopify_setup_{ts}.json"
+    out_path.write_text(json.dumps(snapshot, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return out_path
+
+
+def rollback_from_snapshot(client: ShopifyGraphQLClient, snapshot_path: Path) -> int:
+    if not snapshot_path.exists():
+        print(f"ERROR: Snapshot file not found: {snapshot_path}", file=sys.stderr)
+        return 1
+    try:
+        snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        print(f"ERROR: Invalid snapshot JSON ({snapshot_path}): {exc}", file=sys.stderr)
+        return 1
+
+    if snapshot.get("script") != "shopify_setup" or "metafield_definitions" not in snapshot or "accessibility_page" not in snapshot:
+        print(f"ERROR: Snapshot {snapshot_path} is not a valid shopify_setup snapshot.", file=sys.stderr)
+        return 1
+
+    print(f"=== Pet Supply USA — Shopify Admin Rollback ===")
+    print(f"Snapshot: {snapshot_path}")
+    print(f"Captured: {snapshot.get('created_at', 'unknown')} | Store: {client.shop}\n")
+
+    mf_lookup_q = """
+    query($ownerType: MetafieldOwnerType!, $namespace: String!, $key: String!) {
+      metafieldDefinitions(first: 1, ownerType: $ownerType, namespace: $namespace, key: $key) {
+        nodes { id namespace key }
+      }
+    }
+    """
+    mf_delete_m = """
+    mutation($id: ID!) {
+      metafieldDefinitionDelete(id: $id) {
+        deletedDefinitionId
+        userErrors { field message code }
+      }
+    }
+    """
+    for entry in snapshot["metafield_definitions"]:
+        label = f"{entry['ownerType']} {entry['namespace']}.{entry['key']}"
+        if entry.get("existed"):
+            print(f"  [KEEP] {label} existed pre-apply; no rollback needed")
+            continue
+        nodes = (
+            client.query(
+                mf_lookup_q,
+                {"ownerType": entry["ownerType"], "namespace": entry["namespace"], "key": entry["key"]},
+            )
+            .get("metafieldDefinitions", {})
+            .get("nodes", [])
+        )
+        if not nodes:
+            print(f"  [OK] {label} not present; nothing to delete")
+            continue
+        res = client.query(mf_delete_m, {"id": nodes[0]["id"]})["metafieldDefinitionDelete"]
+        if res["userErrors"]:
+            raise RuntimeError(f"Failed deleting metafield definition {label}: {res['userErrors']}")
+        print(f"  [ROLLED BACK] Deleted {label} ({res['deletedDefinitionId']})")
+
+    page_snap = snapshot["accessibility_page"]
+    page_lookup_q = """
+    query {
+      pages(first: 5, query: "handle:accessibility") {
+        nodes { id handle templateSuffix isPublished }
+      }
+    }
+    """
+    current_nodes = client.query(page_lookup_q).get("pages", {}).get("nodes", [])
+    current = next((n for n in current_nodes if n.get("handle") == "accessibility"), None)
+
+    if not page_snap.get("existed"):
+        if not current:
+            print("  [OK] /pages/accessibility not present; nothing to delete")
+        else:
+            page_del_m = """
+            mutation($id: ID!) {
+              pageDelete(id: $id) {
+                deletedPageId
+                userErrors { field message }
+              }
+            }
+            """
+            res = client.query(page_del_m, {"id": current["id"]})["pageDelete"]
+            if res["userErrors"]:
+                raise RuntimeError(f"Failed deleting /pages/accessibility: {res['userErrors']}")
+            print(f"  [ROLLED BACK] Deleted /pages/accessibility ({res['deletedPageId']})")
+    else:
+        target_id = page_snap["id"]
+        page_upd_m = """
+        mutation($id: ID!, $page: PageUpdateInput!) {
+          pageUpdate(id: $id, page: $page) {
+            page { id handle templateSuffix isPublished }
+            userErrors { field message }
+          }
+        }
+        """
+        restore_payload = {
+            "templateSuffix": page_snap.get("templateSuffix") or "",
+            "isPublished": bool(page_snap.get("isPublished")),
+        }
+        res = client.query(page_upd_m, {"id": target_id, "page": restore_payload})["pageUpdate"]
+        if res["userErrors"]:
+            raise RuntimeError(f"Failed restoring /pages/accessibility: {res['userErrors']}")
+        print(
+            f"  [ROLLED BACK] Restored /pages/accessibility "
+            f"(templateSuffix={restore_payload['templateSuffix']!r}, isPublished={restore_payload['isPublished']})"
+        )
+
+    print("\nRollback complete.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Idempotent Shopify Admin setup for Pet Supply USA")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--dry-run", action="store_true", default=True, help="Print planned changes without mutating")
+    mode.add_argument("--dry-run", action="store_true", help="Print planned changes without mutating (default)")
     mode.add_argument("--apply", action="store_true", help="Execute live Admin GraphQL mutations")
+    mode.add_argument("--rollback", metavar="SNAPSHOT", help="Rollback live Admin state from a pre-mutation snapshot JSON")
+    parser.add_argument("--snapshot-dir", default=str(DEFAULT_SNAPSHOT_DIR), help="Directory for pre-mutation snapshots")
     parser.add_argument("--env-file", default=str(ROOT / ".env"), help="Path to .env file")
     args = parser.parse_args()
 
     apply_changes = bool(args.apply)
+    rollback_path = Path(args.rollback) if args.rollback else None
     env = load_env(Path(args.env_file))
     shop = env.get("SHOPIFY_SHOP", "petssupplyusa.myshopify.com")
     api_version = env.get("SHOPIFY_API_VERSION", "2025-01")
     token = env.get("SHOPIFY_ADMIN_TOKEN", "")
+
+    if rollback_path is not None:
+        if not token:
+            print("ERROR: SHOPIFY_ADMIN_TOKEN is missing. Cannot run --rollback without Admin API access.", file=sys.stderr)
+            return 1
+        client = ShopifyGraphQLClient(shop, token, api_version)
+        return rollback_from_snapshot(client, rollback_path)
 
     if not token:
         if apply_changes:
@@ -445,6 +651,12 @@ def main() -> int:
     client = ShopifyGraphQLClient(shop, token, api_version)
     print(f"=== Pet Supply USA — Shopify Admin Setup ({'APPLY' if apply_changes else 'DRY RUN'}) ===")
     print(f"Store: {shop} | API: {api_version}\n")
+
+    if apply_changes:
+        snapshot = capture_pre_mutation_snapshot(client)
+        snapshot_file = save_snapshot(snapshot, Path(args.snapshot_dir))
+        print(f"[SNAPSHOT] Saved pre-mutation state to {snapshot_file}")
+        print(f"[SNAPSHOT] Rollback command: python scripts/shopify_setup.py --rollback {snapshot_file}\n")
 
     print("[1] Product Metafield Definitions (pet_supply)")
     for d in PRODUCT_METAFIELDS:
