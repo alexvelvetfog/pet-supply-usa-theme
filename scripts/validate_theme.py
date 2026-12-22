@@ -331,7 +331,9 @@ def check_seo_and_geo() -> None:
     if robots_ok:
         ok("robots.txt.liquid explicitly allows all 7 AI/search crawlers and declares canonical sitemap")
 
-    guide_links = re.findall(r"https://petssupplyusa\.com/blogs/buying-guides/[a-z0-9-]+", llms)
+    lock = json.loads((ROOT / "CANONICAL_TRUTH.lock.json").read_text(encoding="utf-8"))
+    blog_handle = lock["catalog_and_content_architecture"]["canonical_blog_handle"]
+    guide_links = re.findall(rf"https://petssupplyusa\.com/blogs/{re.escape(blog_handle)}/[a-z0-9-]+", llms)
     if len(guide_links) == 18:
         ok("docs/llms.txt contains all 18 canonical Pet Buying Guide URLs")
     else:
@@ -342,7 +344,7 @@ def check_seo_and_geo() -> None:
         fail("Missing data/buying_guides_18.json")
     else:
         guides = json.loads(guides_json.read_text(encoding="utf-8"))
-        expected_handles = set(re.findall(r"https://petssupplyusa\.com/blogs/buying-guides/([a-z0-9-]+)", llms))
+        expected_handles = set(re.findall(rf"https://petssupplyusa\.com/blogs/{re.escape(blog_handle)}/([a-z0-9-]+)", llms))
         actual_handles = {g.get("handle", "") for g in guides}
         bad_guides = []
         if len(guides) != 18 or expected_handles != actual_handles:
@@ -427,6 +429,52 @@ def check_collection_grounding() -> None:
         fail(f"Collection handles not in CANONICAL_TRUTH.lock.json: {'; '.join(bad)}")
     else:
         ok(f"All collection references in {files_checked} theme/data/script/test files resolve to the {len(locked)} locked handles (+ all, vendors)")
+
+
+def check_blog_grounding() -> None:
+    """G-GROUND: every blog handle referenced by theme, data, llms.txt, scripts, or tests
+    must match canonical_blog_handle in CANONICAL_TRUTH.lock.json."""
+    lock_path = ROOT / "CANONICAL_TRUTH.lock.json"
+    try:
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        locked_blog = lock["catalog_and_content_architecture"]["canonical_blog_handle"]
+    except Exception as exc:
+        fail(f"Blog grounding: cannot read canonical_blog_handle from CANONICAL_TRUTH.lock.json: {exc}")
+        return
+    if not locked_blog or not isinstance(locked_blog, str):
+        fail("Blog grounding: canonical_blog_handle is empty in CANONICAL_TRUTH.lock.json")
+        return
+
+    scan: list[Path] = []
+    for folder in ("layout", "sections", "snippets", "templates", "assets", "config", "locales", "scripts", "tests"):
+        base = ROOT / folder
+        if base.exists():
+            scan += [p for p in base.rglob("*") if p.is_file() and p.suffix in {".liquid", ".json", ".js", ".mjs", ".ts", ".py"}]
+    scan += sorted((ROOT / "data").glob("*.json"))
+    scan.append(ROOT / "docs/llms.txt")
+
+    url_re = re.compile(r"/blogs/([a-z0-9][a-z0-9-]*)")
+    liquid_re = re.compile(r"\bblogs\[\s*['\"]([^'\"]+)['\"]\s*\]")
+
+    bad: list[str] = []
+    files_checked = 0
+    for p in sorted(set(scan)):
+        if not p.exists():
+            fail(f"Blog grounding: expected file missing: {p.relative_to(ROOT)}")
+            continue
+        if p == Path(__file__).resolve():
+            continue
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        files_checked += 1
+        handles = url_re.findall(txt) + liquid_re.findall(txt)
+        for h in sorted(set(handles)):
+            if h != locked_blog:
+                bad.append(f"{p.relative_to(ROOT)} -> {h}")
+
+    if bad:
+        fail(f"Blog handles not matching CANONICAL_TRUTH.lock.json ({locked_blog}): {'; '.join(bad)}")
+    else:
+        ok(f"All blog references in {files_checked} theme/data/script/test files resolve to locked handle '{locked_blog}'")
 
 
 def check_liquid_syntax_and_locales() -> None:
@@ -537,6 +585,7 @@ def main() -> int:
     check_wcag_guards()
     check_seo_and_geo()
     check_collection_grounding()
+    check_blog_grounding()
     check_required_deliverables()
 
     print("=== Pet Supply USA Theme Validation Report ===")

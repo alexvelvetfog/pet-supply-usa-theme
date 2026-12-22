@@ -26,7 +26,7 @@
       </li>
     {%- elsif template.name == 'article' and article != blank -%}
       <li class="breadcrumbs__item">
-        <a href="{{ blog.url | default: '/blogs/buying-guides' }}" class="breadcrumbs__link">{{ blog.title | default: 'Buying Guides' | escape }}</a>
+        <a href="{{ blog.url | default: '/blogs/pet-guides' }}" class="breadcrumbs__link">{{ blog.title | default: 'Buying Guides' | escape }}</a>
       </li>
       <li class="breadcrumbs__item">
         <span aria-current="page">{{ article.title | escape }}</span>

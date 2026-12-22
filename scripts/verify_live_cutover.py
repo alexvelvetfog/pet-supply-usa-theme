@@ -236,7 +236,7 @@ def main() -> int:
     llms_url = f"https://{args.domain}/llms.txt"
     lcode, lfinal, _, lbody = fetch_follow(llms_url)
     if lcode == 200:
-        guides_found = len(re.findall(r"/blogs/buying-guides/[a-z0-9-]+", lbody))
+        guides_found = len(re.findall(r"/blogs/pet-guides/[a-z0-9-]+", lbody))
         if guides_found == 18:
             add("GEO/llms.txt", llms_url, "PASS", f"HTTP 200 via {lfinal} (18/18 guides)")
         else:
@@ -261,7 +261,7 @@ def main() -> int:
         ("Collection", f"https://{args.domain}/collections/dog-beds", f"https://{args.domain}/collections/dog-beds", False),
         ("Filtered Collection", f"https://{args.domain}/collections/dog-beds?filter.v.availability=1", None, True),
         ("Accessibility Page", f"https://{args.domain}/pages/accessibility", f"https://{args.domain}/pages/accessibility", False),
-        ("Buying Guide", f"https://{args.domain}/blogs/buying-guides/best-dog-toys-for-tough-chewers", f"https://{args.domain}/blogs/buying-guides/best-dog-toys-for-tough-chewers", False),
+        ("Buying Guide", f"https://{args.domain}/blogs/pet-guides/best-dog-toys-for-tough-chewers", f"https://{args.domain}/blogs/pet-guides/best-dog-toys-for-tough-chewers", False),
     ]
     if sample_handle:
         page_checks.append(

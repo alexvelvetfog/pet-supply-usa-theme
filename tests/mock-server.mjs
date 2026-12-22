@@ -66,7 +66,7 @@ function renderShell({ title, bodyClass, mainHtml, jsonLd, canonical }) {
           <ul class="site-header__nav-list">
             <li><a href="/collections/dog-beds" class="site-header__nav-link">Dog Beds</a></li>
             <li><a href="/collections/all" class="site-header__nav-link">All Products</a></li>
-            <li><a href="/blogs/buying-guides" class="site-header__nav-link">Buying Guides</a></li>
+            <li><a href="/blogs/pet-guides" class="site-header__nav-link">Buying Guides</a></li>
             <li><a href="/pages/accessibility" class="site-header__nav-link">Accessibility</a></li>
           </ul>
         </div>
@@ -236,10 +236,10 @@ const routes = {
       <button type="button" class="btn btn--cta">Add to Cart</button></div>
     </div>`,
   }),
-  '/blogs/buying-guides/best-dog-toys-for-tough-chewers': () => renderShell({
+  '/blogs/pet-guides/best-dog-toys-for-tough-chewers': () => renderShell({
     title: 'Best Dog Toys for Tough Chewers',
     bodyClass: 'template-article',
-    canonical: 'https://petssupplyusa.com/blogs/buying-guides/best-dog-toys-for-tough-chewers',
+    canonical: 'https://petssupplyusa.com/blogs/pet-guides/best-dog-toys-for-tough-chewers',
     jsonLd: { '@context': 'https://schema.org', '@type': 'Article', headline: 'Best Dog Toys for Tough Chewers' },
     mainHtml: `<article class="section-pad"><div class="container article-shell">
       <h1>Best Dog Toys for Tough Chewers</h1>

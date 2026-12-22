@@ -11,7 +11,7 @@ Validates:
   - Zero duplicate /collections/*/products/* links inside body_html or comparison_rows
 
 With --apply and SHOPIFY_ADMIN_TOKEN in .env:
-  - Ensures blog handle='buying-guides' exists
+  - Ensures blog handle='pet-guides' exists
   - Upserts all 18 articles (title, handle, body_html, published=True)
   - Resolves featured_product_handles to Product GIDs
   - Writes guides.quick_verdict, guides.featured_products, guides.faq via metafieldsSet
@@ -58,7 +58,7 @@ def validate_guides(guides: list[dict[str, Any]]) -> tuple[list[str], list[str]]
     warnings: list[str] = []
 
     llms_text = LLMS_TXT.read_text(encoding="utf-8")
-    expected_handles = re.findall(r"https://petssupplyusa\.com/blogs/buying-guides/([a-z0-9-]+)", llms_text)
+    expected_handles = re.findall(r"https://petssupplyusa\.com/blogs/pet-guides/([a-z0-9-]+)", llms_text)
     actual_handles = [g.get("handle", "") for g in guides]
 
     if len(guides) != 18:
@@ -139,7 +139,7 @@ def ensure_blog(shop: str, token: str, api_version: str) -> str:
     """
     blogs = gql_call(shop, token, api_version, q).get("blogs", {}).get("nodes", [])
     for b in blogs:
-        if b["handle"] == "buying-guides":
+        if b["handle"] == "pet-guides":
             return b["id"]
     m = """
     mutation($blog: BlogCreateInput!) {
@@ -149,9 +149,9 @@ def ensure_blog(shop: str, token: str, api_version: str) -> str:
       }
     }
     """
-    res = gql_call(shop, token, api_version, m, {"blog": {"title": "Buying Guides", "handle": "buying-guides"}})["blogCreate"]
+    res = gql_call(shop, token, api_version, m, {"blog": {"title": "Buying Guides", "handle": "pet-guides"}})["blogCreate"]
     if res["userErrors"]:
-        raise RuntimeError(f"Failed creating blog buying-guides: {res['userErrors']}")
+        raise RuntimeError(f"Failed creating blog pet-guides: {res['userErrors']}")
     return res["blog"]["id"]
 
 
@@ -164,7 +164,7 @@ def apply_guides(guides: list[dict[str, Any]], env: dict[str, str]) -> int:
         return 1
 
     blog_id = ensure_blog(shop, token, api_version)
-    print(f"[OK] Blog 'buying-guides' ready ({blog_id})")
+    print(f"[OK] Blog 'pet-guides' ready ({blog_id})")
 
     # Build handle -> Product GID cache
     prod_q = """
@@ -216,7 +216,7 @@ def apply_guides(guides: list[dict[str, Any]], env: dict[str, str]) -> int:
     for g in guides:
         h = g["handle"]
         existing_nodes = gql_call(shop, token, api_version, art_lookup_q, {"query": f"handle:{h}"}).get("articles", {}).get("nodes", [])
-        existing = next((a for a in existing_nodes if a["handle"] == h and a.get("blog", {}).get("handle") == "buying-guides"), None)
+        existing = next((a for a in existing_nodes if a["handle"] == h and a.get("blog", {}).get("handle") == "pet-guides"), None)
 
         if existing:
             res = gql_call(
@@ -302,7 +302,7 @@ def apply_guides(guides: list[dict[str, Any]], env: dict[str, str]) -> int:
 
         # Create 301 redirects for legacy paths
         for legacy in g.get("legacy_paths") or []:
-            target = f"/blogs/buying-guides/{h}"
+            target = f"/blogs/pet-guides/{h}"
             if legacy != target:
                 rres = gql_call(shop, token, api_version, redir_m, {"urlRedirect": {"path": legacy, "target": target}})["urlRedirectCreate"]
                 if rres["userErrors"]:
@@ -310,20 +310,7 @@ def apply_guides(guides: list[dict[str, Any]], env: dict[str, str]) -> int:
                 else:
                     print(f"  [301] {legacy} -> {target}")
 
-        print(f"  [{action}] /blogs/buying-guides/{h} (featured_products={len(gids)}, faqs={len(g['faq'])})")
-
-    # Blog-root 301 redirect: /blogs/pet-guides -> /blogs/buying-guides
-    root_redir = gql_call(
-        shop,
-        token,
-        api_version,
-        redir_m,
-        {"urlRedirect": {"path": "/blogs/pet-guides", "target": "/blogs/buying-guides"}},
-    )["urlRedirectCreate"]
-    if root_redir["userErrors"]:
-        print(f"  [INFO] Blog-root redirect /blogs/pet-guides -> /blogs/buying-guides: {root_redir['userErrors']}")
-    else:
-        print("  [301] /blogs/pet-guides -> /blogs/buying-guides")
+        print(f"  [{action}] /blogs/pet-guides/{h} (featured_products={len(gids)}, faqs={len(g['faq'])})")
 
     print("\nAll 18 Buying Guides migrated.")
     return 0
