@@ -18,6 +18,8 @@ Native Shopify Online Store 2.0 Custom Liquid theme engineered for **Technical S
 ## Local Validation
 ```bash
 python scripts/validate_theme.py
+python scripts/migrate_buying_guides.py --dry-run
+python -m unittest tests/test_rollback_snapshots.py
 ```
 
 When Node.js is installed:
@@ -28,6 +30,7 @@ npx playwright install chromium
 npm run test:a11y
 ```
 
-## Deployment
+## Deployment & Operations
 - Push to `main` to sync via Shopify's native GitHub integration.
-- Follow [docs/CLOUDFLARE_SHOPIFY_SETUP.md](docs/CLOUDFLARE_SHOPIFY_SETUP.md) for DNS (gray cloud), Bot Fight Mode / AI crawler allow rules, Email Routing, and `/llms.txt` serving.
+- Follow [docs/SHOPIFY_ADMIN_RUNBOOK.md](docs/SHOPIFY_ADMIN_RUNBOOK.md) for Custom App scopes, metafield provisioning, catalog audit/backfill, and `/blogs/pet-guides/*` migration.
+- Follow [docs/CLOUDFLARE_SHOPIFY_SETUP.md](docs/CLOUDFLARE_SHOPIFY_SETUP.md) for DNS (gray cloud), Bot Fight Mode / AI crawler allow rules, Email Routing, `/llms.txt` serving, and `python scripts/verify_live_cutover.py --strict`.

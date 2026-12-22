@@ -102,10 +102,11 @@ export default {
    - Define Article Metafields (`guides` namespace) for the 18 Pet Buying Guides:
      - `guides.quick_verdict` (Multi-line text, 150–250 words)
      - `guides.featured_products` (Product list reference)
-     - `guides.faq` (Metaobject list with `question` and `answer` fields)
+     - `guides.faq` (JSON array of `{"question", "answer"}` objects; provisioned automatically by `scripts/shopify_setup.py --apply`)
 3. **Post-Cutover Verification:**
-   - Verify canonical `<link rel="canonical">` outputs `https://petssupplyusa.com/products/<handle>` even when opened via `/collections/dogs/products/<handle>?variant=123`.
+   - Verify canonical `<link rel="canonical">` outputs `https://petssupplyusa.com/products/<handle>` even when opened via `/collections/dog-beds/products/<handle>?variant=123`.
    - Validate Homepage, a PDP, and a Buying Guide Article in **Google Rich Results Test**.
    - Set GitHub repository variable `STORE_PREVIEW_URL=https://petssupplyusa.com` and re-run the `wcag-22-aa-playwright-axe` workflow.
    - Submit `https://petssupplyusa.com/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+   - Run `python scripts/verify_live_cutover.py --strict` to verify DNS, `robots.txt`, `/llms.txt`, canonical tags, JSON-LD, and live `/blogs/pet-guides/*` endpoints.
    - Perform manual keyboard-only & screen-reader (NVDA / VoiceOver) smoke tests covering skip link, Dog/Cat toggle, variant selection, Cart Drawer trap/Escape, and newsletter form.

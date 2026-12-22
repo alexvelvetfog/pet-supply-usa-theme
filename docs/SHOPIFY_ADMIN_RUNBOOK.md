@@ -13,12 +13,12 @@
    - Click **Allow custom app development** (if not yet enabled).
    - Click **Create an app** → name it `Pet Supply USA Theme Ops`.
 2. Under **Configuration → Admin API integration → Configure**, enable these scopes:
-   - `read_products`, `write_products`
-   - `read_content`, `write_content`
-   - `read_discounts`
-   - `read_shipping`
-   - `read_legal_policies`
-   - `read_online_store_navigation`
+   - `read_products`, `write_products` (catalog audit, `pet_supply.*` metafield definitions & backfill, `USA Sourced` tags, read-only collection parity)
+   - `read_content`, `write_content` (`/pages/accessibility`, `guides.*` metafield definitions, `pet-guides` blog & articles)
+   - `read_online_store_navigation`, `write_online_store_navigation` (legacy 301 `urlRedirectCreate` / `urlRedirectDelete` in `migrate_buying_guides.py`)
+   - `read_discounts` (audit `WELCOME10`)
+   - `read_shipping` (audit delivery profiles / shipping rates)
+   - `read_legal_policies` (audit `REFUND_POLICY` parity)
 3. Click **Save**, then **Install app** and reveal the **Admin API access token** (`shpat_...`).
 4. Locally (never committed to Git), copy `.env.example` to `.env`:
    ```powershell
@@ -43,10 +43,11 @@ python scripts/shopify_setup.py --apply
 # collection membership; no script creates collections. Fix any [MISSING] line in Shopify Admin
 # or update the lock.
 
-# 3. Full Admin catalog audit (checks alt text, vendor, USA Sourced tag, SKU, and pet_supply.* metafields)
+# 3. Admin catalog audit (counts missing pet_supply.* metafields, image altText, and variant SKUs)
 python scripts/audit_catalog.py --admin
 
 # 4. Backfill human-verified rows only (review_status=verified + verified_source, outside drafts/).
+#    Writes pet_supply.* metafields and the "USA Sourced" tag only (does NOT write image alt text).
 #    Rows in drafts/quarantine_catalog_review.csv are blocked by the quarantine gate.
 python scripts/audit_catalog.py --backfill data/catalog_backfill_verified.csv --apply
 
@@ -72,8 +73,8 @@ python scripts/migrate_buying_guides.py --apply
    - PDP `pet_supply.*` callout bullets, variant radios, quantity stepper, sticky mobile ATC
    - Cart Drawer focus trap, `Escape` close & live announcements
    - `/pages/accessibility` renders with template **`page.accessibility`**
-   - `/blogs/buying-guides/<handle>` renders `quick_verdict`, single comparison table, inline featured products, and matching FAQ accordion + single `FAQPage` JSON-LD
-5. Only click **Publish** after live QA sign-off (Step 5 of the launch plan).
+   - `/blogs/pet-guides/<handle>` renders `quick_verdict`, single comparison table, inline featured products, and matching FAQ accordion + single `FAQPage` JSON-LD
+5. Only click **Publish** after live QA sign-off, then run `python scripts/verify_live_cutover.py --strict`.
 
 ---
 
@@ -88,12 +89,14 @@ The collection grid template (`sections/main-collection-product-grid.liquid`) re
    - **Price** (`filter.v.price`)
    - **Pet Type** (product tag/metafield filter, e.g., `Dog`, `Cat`)
    - **Chew Strength** (product metafield/tag filter, e.g., `Gentle`, `Moderate`, `Tough / Power Chewer`)
-3. Save and verify filters appear on `/collections/dogs` and `/collections/cats`.
-4. Verify filtered URLs (e.g., `/collections/dogs?filter.v.availability=1`) emit `<meta name="robots" content="noindex, follow">` (enforced by `snippets/seo-meta.liquid`).
+3. Save and verify filters appear on canonical collections such as `/collections/dog-beds` and `/collections/cat-beds`.
+4. Verify filtered URLs (e.g., `/collections/dog-beds?filter.v.availability=1`) emit `<meta name="robots" content="noindex, follow">` (enforced by `snippets/seo-meta.liquid`).
 
 ---
 
 ## 5. Verify Promo, Shipping & Return Policy Parity
+
+> Note: In `CANONICAL_TRUTH.lock.json`, `shipping_and_returns.status` is `unverified_pending_human_confirmation`. Confirm these target values against live Shopify Admin before locking them in `CANONICAL_TRUTH.lock.json`.
 
 Values emitted by `snippets/seo-json-ld.liquid` and `docs/llms.txt` must match live Shopify Admin settings exactly:
 
