@@ -96,17 +96,16 @@ The collection grid template (`sections/main-collection-product-grid.liquid`) re
 
 ## 5. Verify Promo, Shipping & Return Policy Parity
 
-> Note: In `CANONICAL_TRUTH.lock.json`, `shipping_and_returns.status` is `unverified_pending_human_confirmation`. Confirm these target values against live Shopify Admin before locking them in `CANONICAL_TRUTH.lock.json`.
+> Note: `CANONICAL_TRUTH.lock.json` (`shipping_and_returns.status = verified_locked`) locks these live policy values. Do not overwrite `/policies/shipping-policy` or `/policies/refund-policy` body text; keep theme copy, JSON-LD, and `docs/llms.txt` aligned with Shopify Admin checkout terms.
 
-Values emitted by `snippets/seo-json-ld.liquid` and `docs/llms.txt` must match live Shopify Admin settings exactly:
+Values emitted by `snippets/seo-json-ld.liquid` and `docs/llms.txt` must match live Shopify Admin settings:
 
 | Setting | Required Value | Shopify Admin Location |
 |---|---|---|
-| First-order promo code | `WELCOME10` (10% off, Active) | **Discounts** |
-| Free shipping threshold | `$49.00+` USD (`$0.00` rate) | **Settings → Shipping and delivery** |
-| Standard US shipping | `$5.95` USD (orders under `$49.00`) | **Settings → Shipping and delivery** |
-| Return policy window | **30 days**, return by mail | **Settings → Policies → Return and refund policy** |
-| Support email | `support@petssupplyusa.com` | **Settings → General / Store email** |
+| First-order promo code | `WELCOME10` (10% off entire first order, no minimum, 1 use/new customer, non-combining, Active) | **Discounts** |
+| US shipping rates | Calculated dynamically at checkout by destination/weight/method (no flat `$49` threshold or flat `$5.95` rate); 1-business-day processing (12:00 PM noon cutoff) | **Settings → Shipping and delivery** |
+| Return policy window & fees | **30 days** after delivery, prior support approval required, return by mail (supplier label), **15% restocking fee** | **Settings → Policies → Return and refund policy** |
+| Policy support channel | `/pages/contact` or `alexfleisch53@yahoo.com` (`Attention SUPPORT`) | **Settings → General / Pages** |
 | Accessibility email | `accessibility@petssupplyusa.com` | **Theme Settings → Store SEO & Contact** |
 
-If you change any shipping price, threshold, or return window in Shopify Admin, update the matching values in **Theme Settings** (`free_shipping_threshold`, `return_window_days`) and `snippets/seo-json-ld.liquid` (`ship_cost`).
+If you change the return window in Shopify Admin, update `return_window_days` in **Theme Settings** (`snippets/seo-json-ld.liquid`) and `CANONICAL_TRUTH.lock.json`.

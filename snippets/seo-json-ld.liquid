@@ -9,7 +9,6 @@
   assign support_email = settings.support_email | default: 'support@petssupplyusa.com'
   assign accessibility_email = settings.accessibility_email | default: 'accessibility@petssupplyusa.com'
   assign return_days = settings.return_window_days | default: 30
-  assign free_ship_min = settings.free_shipping_threshold | default: 49
 -%}
 
 {%- if template.name == 'index' -%}
@@ -73,11 +72,6 @@
   if current_variant.available
     assign availability_url = 'https://schema.org/InStock'
   endif
-  assign variant_price_decimal = current_variant.price | divided_by: 100.0
-  assign ship_cost = '5.95'
-  if variant_price_decimal >= free_ship_min
-    assign ship_cost = '0.00'
-  endif
   assign review_rating = product.metafields.reviews.rating.value
   assign review_count = product.metafields.reviews.rating_count.value
 -%}
@@ -129,15 +123,15 @@
       "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
       "merchantReturnDays": {{ return_days | plus: 0 }},
       "returnMethod": "https://schema.org/ReturnByMail",
-      "returnFees": "https://schema.org/FreeReturn"
+      "returnFees": "https://schema.org/RestockingFees",
+      "restockingFee": {
+        "@type": "QuantitativeValue",
+        "value": 15,
+        "unitText": "%"
+      }
     },
     "shippingDetails": {
       "@type": "OfferShippingDetails",
-      "shippingRate": {
-        "@type": "MonetaryAmount",
-        "value": {{ ship_cost | json }},
-        "currency": "USD"
-      },
       "shippingDestination": {
         "@type": "DefinedRegion",
         "addressCountry": "US"
@@ -147,13 +141,7 @@
         "handlingTime": {
           "@type": "QuantitativeValue",
           "minValue": 1,
-          "maxValue": 2,
-          "unitCode": "DAY"
-        },
-        "transitTime": {
-          "@type": "QuantitativeValue",
-          "minValue": 2,
-          "maxValue": 5,
+          "maxValue": 1,
           "unitCode": "DAY"
         }
       }

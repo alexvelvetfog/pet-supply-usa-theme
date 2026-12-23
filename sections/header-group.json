@@ -6,9 +6,9 @@
       "type": "trust-bar",
       "settings": {
         "show_trust_bar": true,
-        "item_1": "Fast US Shipping on Orders $49+",
+        "item_1": "US Shipping • 1-Business-Day Processing",
         "item_2": "Curated Trusted Brands: West Paw, Farm To Pet, Jeffers",
-        "promo_label": "Save 10% with code",
+        "promo_label": "10% off first order with code",
         "promo_code": "WELCOME10"
       }
     },

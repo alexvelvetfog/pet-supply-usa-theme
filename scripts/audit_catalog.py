@@ -10,6 +10,8 @@ Modes:
   --backfill <csv>      Bulk-apply human-verified CSV rows (pet_supply.* metafields, USA Sourced tag).
                         Defaults to dry-run unless --apply is passed. Both modes run the
                         quarantine gate and exit 1 if any row is not human-verified.
+                        --apply saves a pre-mutation rollback snapshot before any Admin mutation.
+  --rollback <json>     Restore product metafields/tags from a pre-mutation snapshot JSON.
 
 Quarantine gate (fail-closed, evaluated before any token lookup or network call):
   - CSV paths under drafts/ are Stage-0 drafts and are never eligible.
@@ -32,6 +34,7 @@ import sys
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -61,8 +64,20 @@ PLACEHOLDER_PATTERN = re.compile(
     r"\b(tbd|tba|todo|fixme|xxx|lorem|placeholder|verify|review|check|confirm)\b",
     re.IGNORECASE,
 )
-TRUSTED_VENDORS = {"West Paw", "Farm To Pet", "Jeffers"}
 LOCK_PATH = ROOT / "CANONICAL_TRUTH.lock.json"
+DEFAULT_SNAPSHOT_DIR = ROOT / "data" / "snapshots"
+
+
+def load_locked_trusted_brands() -> set[str] | None:
+    """Return locked trusted brands only when human-verified in CANONICAL_TRUTH.lock.json."""
+    lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    tb = lock.get("trusted_brands") or {}
+    if tb.get("status") != "verified":
+        return None
+    brands = tb.get("brands") or tb.get("vendors") or []
+    if not isinstance(brands, list) or not all(isinstance(b, str) and b.strip() for b in brands):
+        return None
+    return {b.strip() for b in brands}
 
 
 def load_locked_collection_handles() -> list[str]:
@@ -280,11 +295,11 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
         json.dumps(slim_snapshot, indent=2), encoding="utf-8"
     )
 
-    # Audit metrics (observed facts only; no inferred field values)
+    # Audit metrics (observed facts only; no inferred field values or unverified vendor heuristics)
+    locked_trusted_brands = load_locked_trusted_brands()
     missing_alt_products = []
     missing_sku_products = []
     vendor_counts: dict[str, int] = {}
-    non_trusted_vendor_count = 0
 
     csv_rows = []
     for p in snapshot["products"]:
@@ -292,8 +307,6 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
         title = p.get("title", "")
         vendor = (p.get("vendor") or "").strip() or "(blank)"
         vendor_counts[vendor] = vendor_counts.get(vendor, 0) + 1
-        if vendor not in TRUSTED_VENDORS:
-            non_trusted_vendor_count += 1
 
         imgs = p.get("images") or []
         missing_alts = sum(1 for im in imgs if not (im.get("alt") or "").strip())
@@ -306,6 +319,7 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
             missing_sku_products.append((handle, title, f"{skus_missing}/{len(variants)} blank"))
 
         suggested_alt = f"{title} by {vendor}" if vendor != "(blank)" else title
+        is_trusted = locked_trusted_brands is not None and vendor in locked_trusted_brands
         csv_rows.append(
             {
                 "handle": handle,
@@ -318,13 +332,13 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
                 "best_for": "",
                 "materials_ingredients": "",
                 "care_washability": "",
-                "priority": "high" if vendor in TRUSTED_VENDORS else "normal",
+                "priority": "high" if is_trusted else "normal",
                 "review_status": QUARANTINE_STATUS,
                 "verified_source": "",
             }
         )
 
-    # Sort trusted vendors first
+    # Sort locked trusted vendors first (if verified), otherwise deterministic vendor/title order
     csv_rows.sort(key=lambda r: (0 if r["priority"] == "high" else 1, r["vendor"], r["title"]))
     DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
     with QUARANTINE_CSV.open("w", newline="", encoding="utf-8") as fh:
@@ -358,7 +372,10 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
         "|---|---:|---|",
     ]
     for v, cnt in sorted(vendor_counts.items(), key=lambda x: (-x[1], x[0])):
-        mark = "Yes" if v in TRUSTED_VENDORS else "No (review naming hygiene)"
+        if locked_trusted_brands is None:
+            mark = "Unverified (pending human confirmation in CANONICAL_TRUTH.lock.json)"
+        else:
+            mark = "Yes" if v in locked_trusted_brands else "No"
         lines.append(f"| `{v}` | {cnt} | {mark} |")
 
     lines += [
@@ -481,7 +498,189 @@ def run_admin_audit(env: dict[str, str]) -> int:
     return 0
 
 
-def run_backfill(csv_path: Path, env: dict[str, str], apply_changes: bool) -> int:
+def capture_pre_mutation_snapshot(
+    rows: list[dict[str, str]],
+    shop: str,
+    token: str,
+    api_version: str,
+) -> dict[str, Any]:
+    """Capture read-only pre-change state for all target products before --backfill --apply."""
+    snap_q = """
+    query($handle: String!) {
+      productByHandle(handle: $handle) {
+        id
+        handle
+        tags
+        metafields(first: 10, namespace: "pet_supply") {
+          nodes { id namespace key type value }
+        }
+      }
+    }
+    """
+    product_snaps: list[dict[str, Any]] = []
+    seen_handles: set[str] = set()
+    for r in rows:
+        handle = (r.get("handle") or "").strip()
+        if not handle or handle in seen_handles:
+            continue
+        seen_handles.add(handle)
+        prod = graphql_call(shop, token, api_version, snap_q, {"handle": handle}).get("productByHandle")
+        if not prod:
+            product_snaps.append(
+                {
+                    "handle": handle,
+                    "existed": False,
+                    "id": None,
+                    "tags": [],
+                    "had_usa_sourced_tag": False,
+                    "metafields": {},
+                }
+            )
+            continue
+        tags = list(prod.get("tags") or [])
+        mf_map: dict[str, dict[str, Any]] = {}
+        for mf in (prod.get("metafields") or {}).get("nodes", []):
+            key = mf.get("key")
+            if key in METAFIELD_KEYS:
+                mf_map[key] = {
+                    "id": mf.get("id"),
+                    "type": mf.get("type"),
+                    "value": mf.get("value"),
+                }
+        product_snaps.append(
+            {
+                "handle": handle,
+                "existed": True,
+                "id": prod["id"],
+                "tags": tags,
+                "had_usa_sourced_tag": "USA Sourced" in tags,
+                "metafields": mf_map,
+            }
+        )
+
+    return {
+        "schema_version": "1.0.0",
+        "script": "audit_catalog",
+        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "shop": shop,
+        "api_version": api_version,
+        "products": product_snaps,
+    }
+
+
+def save_snapshot(snapshot: dict[str, Any], snapshot_dir: Path) -> Path:
+    snapshot_dir.mkdir(parents=True, exist_ok=True)
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    out_path = snapshot_dir / f"audit_catalog_{ts}.json"
+    out_path.write_text(json.dumps(snapshot, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return out_path
+
+
+def rollback_from_snapshot(snapshot_path: Path, env: dict[str, str]) -> int:
+    if not snapshot_path.exists():
+        print(f"ERROR: Snapshot file not found: {snapshot_path}", file=sys.stderr)
+        return 1
+    try:
+        snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        print(f"ERROR: Invalid snapshot JSON ({snapshot_path}): {exc}", file=sys.stderr)
+        return 1
+
+    if snapshot.get("script") != "audit_catalog" or not isinstance(snapshot.get("products"), list):
+        print(f"ERROR: Snapshot {snapshot_path} is not a valid audit_catalog snapshot.", file=sys.stderr)
+        return 1
+
+    token = env.get("SHOPIFY_ADMIN_TOKEN", "")
+    shop = env.get("SHOPIFY_SHOP", snapshot.get("shop", "petssupplyusa.myshopify.com"))
+    api_version = env.get("SHOPIFY_API_VERSION", snapshot.get("api_version", "2025-01"))
+    if not token:
+        print("ERROR: SHOPIFY_ADMIN_TOKEN missing in .env. Cannot run --rollback.", file=sys.stderr)
+        return 1
+
+    print("=== Pet Supply USA — Catalog Backfill Rollback ===")
+    print(f"Snapshot: {snapshot_path}")
+    print(f"Captured: {snapshot.get('created_at', 'unknown')} | Store: {shop}\n")
+
+    mf_set_m = """
+    mutation($metafields: [MetafieldsSetInput!]!) {
+      metafieldsSet(metafields: $metafields) {
+        userErrors { field message }
+      }
+    }
+    """
+    mf_del_m = """
+    mutation($metafields: [MetafieldIdentifierInput!]!) {
+      metafieldsDelete(metafields: $metafields) {
+        deletedMetafields { key namespace ownerId }
+        userErrors { field message }
+      }
+    }
+    """
+    tag_add_m = """
+    mutation($id: ID!, $tags: [String!]!) {
+      tagsAdd(id: $id, tags: $tags) { userErrors { field message } }
+    }
+    """
+    tag_rem_m = """
+    mutation($id: ID!, $tags: [String!]!) {
+      tagsRemove(id: $id, tags: $tags) { userErrors { field message } }
+    }
+    """
+
+    for p in snapshot["products"]:
+        handle = p.get("handle", "")
+        if not p.get("existed") or not p.get("id"):
+            print(f"  [OK] /products/{handle} did not exist pre-apply; nothing to restore")
+            continue
+
+        pid = p["id"]
+        prev_mfs = p.get("metafields") or {}
+        to_set: list[dict[str, Any]] = []
+        to_del: list[dict[str, Any]] = []
+        for key in METAFIELD_KEYS:
+            if key in prev_mfs:
+                to_set.append(
+                    {
+                        "ownerId": pid,
+                        "namespace": "pet_supply",
+                        "key": key,
+                        "type": prev_mfs[key].get("type") or "single_line_text_field",
+                        "value": prev_mfs[key]["value"],
+                    }
+                )
+            else:
+                to_del.append({"ownerId": pid, "namespace": "pet_supply", "key": key})
+
+        if to_set:
+            mf_res = graphql_call(shop, token, api_version, mf_set_m, {"metafields": to_set})["metafieldsSet"]
+            if mf_res["userErrors"]:
+                raise RuntimeError(f"Failed restoring metafields for {handle}: {mf_res['userErrors']}")
+        if to_del:
+            del_res = graphql_call(shop, token, api_version, mf_del_m, {"metafields": to_del})["metafieldsDelete"]
+            if del_res["userErrors"]:
+                raise RuntimeError(f"Failed deleting new metafields for {handle}: {del_res['userErrors']}")
+
+        if p.get("had_usa_sourced_tag"):
+            tag_res = graphql_call(shop, token, api_version, tag_add_m, {"id": pid, "tags": ["USA Sourced"]})["tagsAdd"]
+            if tag_res["userErrors"]:
+                raise RuntimeError(f"Failed restoring USA Sourced tag for {handle}: {tag_res['userErrors']}")
+        else:
+            tag_res = graphql_call(shop, token, api_version, tag_rem_m, {"id": pid, "tags": ["USA Sourced"]})["tagsRemove"]
+            if tag_res["userErrors"]:
+                raise RuntimeError(f"Failed removing USA Sourced tag for {handle}: {tag_res['userErrors']}")
+
+        print(f"  [ROLLED BACK] Restored /products/{handle}")
+
+    print("\nRollback complete.")
+    return 0
+
+
+def run_backfill(
+    csv_path: Path,
+    env: dict[str, str],
+    apply_changes: bool,
+    snapshot_dir: Path = DEFAULT_SNAPSHOT_DIR,
+) -> int:
     if not csv_path.exists():
         print(f"ERROR: CSV file not found: {csv_path}", file=sys.stderr)
         return 1
@@ -517,6 +716,11 @@ def run_backfill(csv_path: Path, env: dict[str, str], apply_changes: bool) -> in
     if not token:
         print("ERROR: SHOPIFY_ADMIN_TOKEN missing in .env.", file=sys.stderr)
         return 1
+
+    snapshot = capture_pre_mutation_snapshot(rows, shop, token, api_version)
+    snapshot_file = save_snapshot(snapshot, snapshot_dir)
+    print(f"[SNAPSHOT] Saved pre-mutation state to {snapshot_file}")
+    print(f"[SNAPSHOT] Rollback command: python scripts/audit_catalog.py --rollback {snapshot_file}\n")
 
     lookup_q = """
     query($handle: String!) {
@@ -579,15 +783,19 @@ def main() -> int:
     parser.add_argument("--admin", action="store_true", help="Run Admin GraphQL catalog audit")
     parser.add_argument("--backfill", metavar="CSV", help="Human-verified CSV (outside drafts/) to backfill pet_supply.* metafields")
     parser.add_argument("--apply", action="store_true", help="Apply live mutations during --backfill")
+    parser.add_argument("--rollback", metavar="SNAPSHOT", help="Rollback live Admin product metafields/tags from a pre-mutation snapshot JSON")
+    parser.add_argument("--snapshot-dir", default=str(DEFAULT_SNAPSHOT_DIR), help="Directory for pre-mutation snapshots")
     parser.add_argument("--shop", default="petssupplyusa.myshopify.com", help="Shopify shop domain")
     parser.add_argument("--env-file", default=str(ROOT / ".env"), help="Path to .env file")
     args = parser.parse_args()
 
     env = load_env(Path(args.env_file))
+    if args.rollback:
+        return rollback_from_snapshot(Path(args.rollback), env)
     if args.admin:
         return run_admin_audit(env)
     if args.backfill:
-        return run_backfill(Path(args.backfill), env, args.apply)
+        return run_backfill(Path(args.backfill), env, args.apply, snapshot_dir=Path(args.snapshot_dir))
 
     snapshot = fetch_public_catalog(args.shop)
     write_audit_outputs(snapshot)

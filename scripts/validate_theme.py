@@ -575,6 +575,47 @@ def check_required_deliverables() -> None:
         ok("Cloudflare cutover guide includes exact DNS, gray-cloud, WAF, and Email Routing details")
 
 
+def check_policy_guardrails() -> None:
+    """Fail-closed policy checks grounded in CANONICAL_TRUTH.lock.json."""
+    lock = json.loads((ROOT / "CANONICAL_TRUTH.lock.json").read_text(encoding="utf-8"))
+    sr = lock.get("shipping_and_returns", {})
+    if sr.get("status") != "verified_locked":
+        fail(f"shipping_and_returns.status must be 'verified_locked', got {sr.get('status')!r}")
+        return
+
+    json_ld = (ROOT / "snippets/seo-json-ld.liquid").read_text(encoding="utf-8")
+    if "https://schema.org/FreeReturn" in json_ld:
+        fail("seo-json-ld.liquid must not emit FreeReturn (15% restocking fee applies)")
+    elif "restockingFee" not in json_ld or "15" not in json_ld:
+        fail("seo-json-ld.liquid must explicitly model 15% restockingFee")
+    elif '"shippingRate"' in json_ld:
+        fail("seo-json-ld.liquid must not hardcode a flat shippingRate (rates are calculated at checkout)")
+    else:
+        ok("seo-json-ld.liquid aligns with locked US checkout-calculated shipping and 15% restocking fee")
+
+    forbidden_re = re.compile(
+        r"free shipping (?:on|applies on|over)\s*\$\d+|orders?\s*\$\d+\+|free\s+30-day\s+returns|30-day\s+hassle-free\s+returns|no\s+restocking\s+fees?",
+        re.IGNORECASE,
+    )
+    scan_paths: list[Path] = []
+    for folder in ("sections", "snippets", "templates", "config", "locales"):
+        base = ROOT / folder
+        if base.exists():
+            scan_paths += [p for p in base.rglob("*") if p.is_file() and p.suffix in {".liquid", ".json"}]
+    scan_paths.append(ROOT / "docs/llms.txt")
+
+    violations: list[str] = []
+    for path in scan_paths:
+        text = path.read_text(encoding="utf-8")
+        m = forbidden_re.search(text)
+        if m:
+            violations.append(f"{path.relative_to(ROOT).as_posix()}: {m.group(0)!r}")
+    if violations:
+        fail(f"Policy guardrail violation(s) found: {'; '.join(violations)}")
+    else:
+        ok("Theme copy and docs/llms.txt pass all shipping/returns/promo guardrails")
+
+
 def main() -> int:
     check_json_files()
     check_liquid_schemas_and_refs()
@@ -586,6 +627,7 @@ def main() -> int:
     check_seo_and_geo()
     check_collection_grounding()
     check_blog_grounding()
+    check_policy_guardrails()
     check_required_deliverables()
 
     print("=== Pet Supply USA Theme Validation Report ===")

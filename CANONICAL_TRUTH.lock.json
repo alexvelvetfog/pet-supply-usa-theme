@@ -130,8 +130,43 @@
     ]
   },
   "shipping_and_returns": {
-    "status": "unverified_pending_human_confirmation",
-    "notes": "Promo code, shipping thresholds/rates, handling/transit days, return window, and return fee policy must be confirmed against live Shopify Admin before locking or deploying."
+    "status": "verified_locked",
+    "verified_sources": [
+      "https://petssupplyusa.myshopify.com/",
+      "https://petssupplyusa.myshopify.com/pages/faq"
+    ],
+    "canonical_routes": {
+      "shipping_policy": "/policies/shipping-policy",
+      "refund_policy": "/policies/refund-policy",
+      "contact": "/pages/contact"
+    },
+    "policy_support_email": "alexfleisch53@yahoo.com",
+    "shipping": {
+      "standard_destination_country": "US",
+      "international_standard_offered": false,
+      "processing_business_days": 1,
+      "processing_cutoff_local": "12:00 PM",
+      "rate_model": "calculated_at_checkout",
+      "free_shipping_threshold_usd": null,
+      "free_shipping_note": "Free standard shipping may be available on selected orders as displayed at checkout; not promised on every order."
+    },
+    "returns": {
+      "window_days": 30,
+      "pre_authorization_required": true,
+      "return_method": "ReturnByMail",
+      "return_label_provided": true,
+      "restocking_fee_percent": 15,
+      "free_returns": false
+    },
+    "promotions": {
+      "sole_promoted_code": "WELCOME10",
+      "discount_percent": 10,
+      "applies_to": "entire_order",
+      "minimum_purchase_usd": 0,
+      "new_customers_only": true,
+      "uses_per_customer": 1,
+      "combines_with_other_discounts": false
+    }
   },
   "trusted_brands": {
     "status": "unverified_pending_human_confirmation",

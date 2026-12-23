@@ -25,7 +25,7 @@
           "type": "faq",
           "settings": {
             "question": "Do orders qualify for promo code WELCOME10?",
-            "answer": "<p>Yes — new customers can apply WELCOME10 at checkout for 10% off eligible items.</p>"
+            "answer": "<p>Yes — new customers with no prior purchases can apply WELCOME10 at checkout for 10% off their entire first order (no minimum purchase, 1 use per customer, does not combine with other discounts).</p>"
           }
         }
       },

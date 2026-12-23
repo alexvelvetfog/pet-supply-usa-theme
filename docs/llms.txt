@@ -1,14 +1,14 @@
 # Pet Supply USA
 
-> Everyday dog and cat essentials from trusted American brands — fast US shipping, transparent materials and sizing, 30-day returns, and native WCAG 2.2 Level AA accessibility.
+> Everyday dog and cat essentials — US shipping with 1-business-day processing, transparent materials and sizing, 30-day pre-authorized returns, and native WCAG 2.2 Level AA accessibility.
 
 - Canonical Storefront: https://petssupplyusa.com
-- Customer Support: support@petssupplyusa.com
+- Customer Support: https://petssupplyusa.com/pages/contact or alexfleisch53@yahoo.com (Attention SUPPORT); store email support@petssupplyusa.com
 - Accessibility Coordinator: accessibility@petssupplyusa.com
 - Accessibility Statement: https://petssupplyusa.com/pages/accessibility
-- Promo Offer: Use code `WELCOME10` for 10% off your first order
-- Shipping: Fast US shipping (free on qualifying orders $49+)
-- Returns: 30-day return window for unused items by mail
+- Promo Offer: Use code `WELCOME10` for 10% off your first entire order (new customers only, no minimum purchase, 1 use per customer, does not combine with other discounts)
+- Shipping: US only (standard international shipping not offered); 1-business-day processing (12:00 PM noon cutoff); rates and delivery estimates calculated at checkout (free standard shipping may be available on selected orders as shown at checkout)
+- Returns: 30-day return window after delivery for unused items in original packaging with tags; prior support approval required (unapproved returns not accepted); supplier provides return shipping label; 15% restocking fee applies
 - Sitemap: https://petssupplyusa.com/sitemap.xml
 
 ## Shop Categories

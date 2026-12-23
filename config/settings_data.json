@@ -16,7 +16,6 @@
     "accessibility_email": "accessibility@petssupplyusa.com",
     "promo_code": "WELCOME10",
     "return_window_days": 30,
-    "free_shipping_threshold": 49,
     "enable_cart_drawer": true,
     "show_cart_note": true
   }

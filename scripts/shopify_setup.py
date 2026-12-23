@@ -168,9 +168,9 @@ def print_dry_run_plan(shop: str, api_version: str) -> None:
         print(f"  - /collections/{handle}")
     print()
     print("[5] Store Parity Checks:")
-    print("  - Discount code WELCOME10 (10% off, active)")
-    print("  - US Shipping rates: Free Shipping $49+, Standard $5.95 under $49")
-    print("  - Return policy: 30-day return window matching snippets/seo-json-ld.liquid")
+    print("  - Discount code WELCOME10 (10% off first entire order, no minimum, active)")
+    print("  - US Shipping rates: calculated at checkout (1-business-day processing, 12:00 PM noon cutoff)")
+    print("  - Return policy: 30-day window, prior approval required, 15% restocking fee")
     print()
     print("To run live against Shopify Admin:")
     print("  1. Copy .env.example to .env")
@@ -403,7 +403,7 @@ def audit_promo_shipping_returns(client: ShopifyGraphQLClient) -> list[str]:
         out.append("[INFO] Active shipping rates:")
         for r in rates_seen:
             out.append(f"       - {r}")
-        out.append("       Verify parity with snippets/seo-json-ld.liquid (Free $49+, Standard $5.95 under $49).")
+        out.append("       Verify checkout-calculated US shipping parity (no hardcoded $49 threshold in theme/JSON-LD).")
     else:
         out.append("[WARN] No active flat shipping rates returned (check Shipping & Delivery in Shopify Admin)")
 
