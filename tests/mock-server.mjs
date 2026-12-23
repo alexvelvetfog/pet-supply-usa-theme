@@ -236,31 +236,31 @@ const routes = {
       <button type="button" class="btn btn--cta">Add to Cart</button></div>
     </div>`,
   }),
-  '/blogs/pet-guides/best-dog-toys-for-tough-chewers': () => renderShell({
-    title: 'Best Dog Toys for Tough Chewers',
+  '/blogs/pet-guides/elk-antler-vs-bully-stick': () => renderShell({
+    title: 'Elk Antler vs. Bully Stick: Natural Dog Chews Compared',
     bodyClass: 'template-article',
-    canonical: 'https://petssupplyusa.com/blogs/pet-guides/best-dog-toys-for-tough-chewers',
-    jsonLd: { '@context': 'https://schema.org', '@type': 'Article', headline: 'Best Dog Toys for Tough Chewers' },
+    canonical: 'https://petssupplyusa.com/blogs/pet-guides/elk-antler-vs-bully-stick',
+    jsonLd: { '@context': 'https://schema.org', '@type': 'Article', headline: 'Elk Antler vs. Bully Stick: Natural Dog Chews Compared' },
     mainHtml: `<article class="section-pad"><div class="container article-shell">
-      <h1>Best Dog Toys for Tough Chewers</h1>
-      <aside class="quick-verdict"><h2>Quick Verdict &amp; Key Takeaways</h2><p class="mb-0">Choose solid USA-made elastomer toys rated for your dog's chew strength.</p></aside>
+      <h1>Elk Antler vs. Bully Stick: Natural Dog Chews Compared</h1>
+      <aside class="quick-verdict"><h2>Quick Verdict &amp; Key Takeaways</h2><p class="mb-0">Choose naturally shed elk antlers for long supervised gnawing or digestible bully sticks for softer everyday chewing.</p></aside>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Product comparison table">
         <table class="comparison-table">
           <caption>Top Recommended Picks</caption>
           <thead><tr><th scope="col">Product</th><th scope="col">Best For</th><th scope="col">Material</th></tr></thead>
-          <tbody><tr><th scope="row"><a href="/products/toppl">West Paw Toppl</a></th><td>Moderate–Tough Chewers</td><td>Zogoflex</td></tr></tbody>
+          <tbody><tr><th scope="row"><a href="/products/elk-antler-dog-chews-all-natural-whole-and-split-elk-antler-chews-for-dogs">Farm To Pet Elk Antler Dog Chews</a></th><td>Long-lasting supervised adult chewing</td><td>Naturally shed elk antler</td></tr></tbody>
         </table>
       </div>
       <section class="mt-3" aria-labelledby="GuideFaqHeading">
         <h2 id="GuideFaqHeading">Buying Guide FAQs</h2>
         <div class="faq-list">
           <details class="faq-item">
-            <summary>How do you pick the best toy for tough chewers?</summary>
-            <div class="faq-item__answer"><p class="mb-0">Match toy density and size to your dog's jaw strength and always supervise first-time play.</p></div>
+            <summary>Whole vs. split elk antlers: which lasts longer?</summary>
+            <div class="faq-item__answer"><p class="mb-0">Whole elk antlers last longer because the dense outer wall protects the interior marrow.</p></div>
           </details>
           <details class="faq-item">
-            <summary>Are Zogoflex toys dishwasher safe?</summary>
-            <div class="faq-item__answer"><p class="mb-0">Yes, West Paw Zogoflex toys are top-rack dishwasher safe for easy cleaning.</p></div>
+            <summary>Are bully sticks more digestible than antlers?</summary>
+            <div class="faq-item__answer"><p class="mb-0">Yes. Bully sticks soften with saliva and break down gradually as a single-ingredient beef chew.</p></div>
           </details>
         </div>
       </section>
@@ -270,13 +270,13 @@ const routes = {
         mainEntity: [
           {
             '@type': 'Question',
-            name: 'How do you pick the best toy for tough chewers?',
-            acceptedAnswer: { '@type': 'Answer', text: "Match toy density and size to your dog's jaw strength and always supervise first-time play." },
+            name: 'Whole vs. split elk antlers: which lasts longer?',
+            acceptedAnswer: { '@type': 'Answer', text: 'Whole elk antlers last longer because the dense outer wall protects the interior marrow.' },
           },
           {
             '@type': 'Question',
-            name: 'Are Zogoflex toys dishwasher safe?',
-            acceptedAnswer: { '@type': 'Answer', text: 'Yes, West Paw Zogoflex toys are top-rack dishwasher safe for easy cleaning.' },
+            name: 'Are bully sticks more digestible than antlers?',
+            acceptedAnswer: { '@type': 'Answer', text: 'Yes. Bully sticks soften with saliva and break down gradually as a single-ingredient beef chew.' },
           },
         ],
       })}</script>

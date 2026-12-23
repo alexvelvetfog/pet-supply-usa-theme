@@ -332,33 +332,64 @@ def check_seo_and_geo() -> None:
         ok("robots.txt.liquid explicitly allows all 7 AI/search crawlers and declares canonical sitemap")
 
     lock = json.loads((ROOT / "CANONICAL_TRUTH.lock.json").read_text(encoding="utf-8"))
-    blog_handle = lock["catalog_and_content_architecture"]["canonical_blog_handle"]
-    guide_links = re.findall(rf"https://petssupplyusa\.com/blogs/{re.escape(blog_handle)}/[a-z0-9-]+", llms)
-    if len(guide_links) == 18:
-        ok("docs/llms.txt contains all 18 canonical Pet Buying Guide URLs")
+    arch = lock["catalog_and_content_architecture"]
+    blog_handle = arch["canonical_blog_handle"]
+    locked_articles = arch["canonical_article_handles"]
+    locked_article_set = set(locked_articles)
+
+    guide_handles = re.findall(rf"https://petssupplyusa\.com/blogs/{re.escape(blog_handle)}/([a-z0-9-]+)", llms)
+    llms_dupes = sorted({h for h in guide_handles if guide_handles.count(h) > 1})
+    llms_errors: list[str] = []
+    if len(guide_handles) != len(locked_articles):
+        llms_errors.append(f"found {len(guide_handles)} links, expected {len(locked_articles)}")
+    if llms_dupes:
+        llms_errors.append(f"duplicate handles: {llms_dupes}")
+    if set(guide_handles) != locked_article_set:
+        missing = sorted(locked_article_set - set(guide_handles))
+        extra = sorted(set(guide_handles) - locked_article_set)
+        if missing:
+            llms_errors.append(f"missing locked handles: {missing}")
+        if extra:
+            llms_errors.append(f"unexpected handles: {extra}")
+    if not llms_errors:
+        ok(f"docs/llms.txt contains all {len(locked_articles)} locked canonical Pet Buying Guide URLs with zero duplicates")
     else:
-        fail(f"Expected 18 buying guide URLs in docs/llms.txt, found {len(guide_links)}")
+        fail(f"docs/llms.txt buying guides mismatch CANONICAL_TRUTH.lock.json: {'; '.join(llms_errors)}")
 
     guides_json = ROOT / "data/buying_guides_18.json"
     if not guides_json.exists():
         fail("Missing data/buying_guides_18.json")
     else:
         guides = json.loads(guides_json.read_text(encoding="utf-8"))
-        expected_handles = set(re.findall(rf"https://petssupplyusa\.com/blogs/{re.escape(blog_handle)}/([a-z0-9-]+)", llms))
-        actual_handles = {g.get("handle", "") for g in guides}
+        actual_list = [g.get("handle", "") for g in guides]
+        actual_handles = set(actual_list)
+        guide_dupes = sorted({h for h in actual_list if actual_list.count(h) > 1})
         bad_guides = []
-        if len(guides) != 18 or expected_handles != actual_handles:
-            bad_guides.append("handle mismatch with docs/llms.txt")
+        if len(guides) != len(locked_articles):
+            bad_guides.append(f"count {len(guides)} != {len(locked_articles)}")
+        if guide_dupes:
+            bad_guides.append(f"duplicate handles: {guide_dupes}")
+        if actual_handles != locked_article_set:
+            missing = sorted(locked_article_set - actual_handles)
+            extra = sorted(actual_handles - locked_article_set)
+            if missing:
+                bad_guides.append(f"missing locked handles: {missing}")
+            if extra:
+                bad_guides.append(f"unexpected handles: {extra}")
+        canonical_paths = {f"/blogs/{blog_handle}/{h}" for h in locked_article_set}
         for g in guides:
             wc = len(re.findall(r"\b[\w'-]+\b", g.get("quick_verdict", "")))
             if wc < 150 or wc > 250:
                 bad_guides.append(f"{g.get('handle')}: quick_verdict {wc}w")
             if not (3 <= len(g.get("faq", [])) <= 5):
                 bad_guides.append(f"{g.get('handle')}: faq count {len(g.get('faq', []))}")
+            for lp in g.get("legacy_paths") or []:
+                if lp.rstrip("/") in canonical_paths:
+                    bad_guides.append(f"{g.get('handle')}: legacy_path shadows canonical {lp}")
         if bad_guides:
             fail(f"buying_guides_18.json validation failed: {', '.join(bad_guides)}")
         else:
-            ok("data/buying_guides_18.json matches all 18 canonical guides (150-250w verdicts, 3-5 FAQs each)")
+            ok(f"data/buying_guides_18.json matches all {len(locked_articles)} locked canonical handles (150-250w verdicts, 3-5 FAQs, zero legacy collisions)")
 
     main_article = (ROOT / "sections/main-article.liquid").read_text(encoding="utf-8")
     if "metafield_faqs != blank" in main_article and "elsif faq_blocks.size > 0" in main_article:
@@ -475,6 +506,62 @@ def check_blog_grounding() -> None:
         fail(f"Blog handles not matching CANONICAL_TRUTH.lock.json ({locked_blog}): {'; '.join(bad)}")
     else:
         ok(f"All blog references in {files_checked} theme/data/script/test files resolve to locked handle '{locked_blog}'")
+
+
+def check_article_grounding() -> None:
+    """G-GROUND: every /blogs/<locked_blog>/<article_handle> reference in theme, data,
+    llms.txt, scripts, and E2E JS/TS tests must resolve to canonical_article_handles in
+    CANONICAL_TRUTH.lock.json (excludes tests/*.py so unit tests can inject poison pills)."""
+    lock_path = ROOT / "CANONICAL_TRUTH.lock.json"
+    try:
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        arch = lock["catalog_and_content_architecture"]
+        locked_blog = arch["canonical_blog_handle"]
+        locked_articles = arch["canonical_article_handles"]
+    except Exception as exc:
+        fail(f"Article grounding: cannot read canonical_article_handles from CANONICAL_TRUTH.lock.json: {exc}")
+        return
+    if not locked_blog or not locked_articles:
+        fail("Article grounding: canonical_blog_handle or canonical_article_handles is empty in CANONICAL_TRUTH.lock.json")
+        return
+    allowed = set(locked_articles)
+
+    scan: list[Path] = []
+    for folder in ("layout", "sections", "snippets", "templates", "assets", "config", "locales"):
+        base = ROOT / folder
+        if base.exists():
+            scan += [p for p in base.rglob("*") if p.is_file() and p.suffix in {".liquid", ".json", ".js", ".mjs", ".ts"}]
+    tests_dir = ROOT / "tests"
+    if tests_dir.exists():
+        scan += [p for p in tests_dir.rglob("*") if p.is_file() and p.suffix in {".ts", ".mjs", ".js"}]
+    scripts_dir = ROOT / "scripts"
+    if scripts_dir.exists():
+        scan += [p for p in scripts_dir.rglob("*.py") if p.is_file()]
+    data_dir = ROOT / "data"
+    if data_dir.exists():
+        scan += sorted(data_dir.glob("*.json"))
+    scan.append(ROOT / "docs/llms.txt")
+
+    url_re = re.compile(rf"/blogs/{re.escape(locked_blog)}/([a-z0-9][a-z0-9-]*)")
+
+    bad: list[str] = []
+    files_checked = 0
+    for p in sorted(set(scan)):
+        if not p.exists():
+            fail(f"Article grounding: expected file missing: {p.relative_to(ROOT)}")
+            continue
+        if p == Path(__file__).resolve():
+            continue
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        files_checked += 1
+        for h in sorted(set(url_re.findall(txt))):
+            if h not in allowed:
+                bad.append(f"{p.relative_to(ROOT)} -> {h}")
+
+    if bad:
+        fail(f"Article handles not in CANONICAL_TRUTH.lock.json: {'; '.join(bad)}")
+    else:
+        ok(f"All /{locked_blog}/ article references in {files_checked} theme/data/script/E2E files resolve to the {len(locked_articles)} locked handles")
 
 
 def check_liquid_syntax_and_locales() -> None:
@@ -602,6 +689,7 @@ def check_policy_guardrails() -> None:
         base = ROOT / folder
         if base.exists():
             scan_paths += [p for p in base.rglob("*") if p.is_file() and p.suffix in {".liquid", ".json"}]
+    scan_paths.append(ROOT / "data/buying_guides_18.json")
     scan_paths.append(ROOT / "docs/llms.txt")
 
     violations: list[str] = []
@@ -627,6 +715,7 @@ def main() -> int:
     check_seo_and_geo()
     check_collection_grounding()
     check_blog_grounding()
+    check_article_grounding()
     check_policy_guardrails()
     check_required_deliverables()
 

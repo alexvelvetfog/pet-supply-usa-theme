@@ -276,7 +276,7 @@ def main() -> int:
         ("Collection", f"https://{args.domain}/collections/dog-beds", f"https://{args.domain}/collections/dog-beds", False),
         ("Filtered Collection", f"https://{args.domain}/collections/dog-beds?filter.v.availability=1", None, True),
         ("Accessibility Page", f"https://{args.domain}/pages/accessibility", f"https://{args.domain}/pages/accessibility", False),
-        ("Buying Guide", f"https://{args.domain}/blogs/pet-guides/best-dog-toys-for-tough-chewers", f"https://{args.domain}/blogs/pet-guides/best-dog-toys-for-tough-chewers", False),
+        ("Buying Guide", f"https://{args.domain}/blogs/pet-guides/elk-antler-vs-bully-stick", f"https://{args.domain}/blogs/pet-guides/elk-antler-vs-bully-stick", False),
     ]
     if sample_handle:
         page_checks.append(

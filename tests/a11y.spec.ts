@@ -8,7 +8,7 @@ const TARGET_ROUTES = [
   { name: 'Home', path: '/' },
   { name: 'Collection', path: '/collections/dog-beds' },
   { name: 'PDP', path: '/products/toppl' },
-  { name: 'Buying Guide Article', path: '/blogs/pet-guides/best-dog-toys-for-tough-chewers' },
+  { name: 'Buying Guide Article', path: '/blogs/pet-guides/elk-antler-vs-bully-stick' },
   { name: 'Accessibility Statement', path: '/pages/accessibility' },
   { name: 'Customer Login', path: '/account/login' },
 ];

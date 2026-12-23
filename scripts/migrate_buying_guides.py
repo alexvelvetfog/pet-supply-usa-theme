@@ -4,11 +4,15 @@ Pet Supply USA — 18 Canonical Buying Guides Validator & Admin GraphQL Migrator
 Python 3 standard library only. Defaults to --dry-run.
 
 Validates:
-  - Exactly 18 guides matching canonical slugs in docs/llms.txt
-  - Every quick_verdict is 150-250 words
-  - Every guide has 3-5 FAQ items
+  - Exact count, zero duplicates, and exact handle set matching canonical_article_handles in CANONICAL_TRUTH.lock.json
+  - Exact count, zero duplicates, and exact handle set in docs/llms.txt matching CANONICAL_TRUTH.lock.json
+  - Zero legacy_paths shadowing canonical /blogs/<blog_handle>/<article_handle> routes
+  - Every quick_verdict is within CANONICAL_TRUTH.lock.json word bounds (150-250 words)
+  - Every guide has 3-5 FAQ items with non-empty question/answer
   - Every guide has semantic HTML comparison table (table.comparison-table)
   - Zero duplicate /collections/*/products/* links inside body_html or comparison_rows
+  - Every /collections/<handle> link in body_html resolves to locked canonical_collection_handles (+ all, vendors)
+  - Zero placeholder tokens (TBD, TODO, verify label, review specs, check dimensions)
 
 With --apply and SHOPIFY_ADMIN_TOKEN in .env:
   - Ensures blog handle='pet-guides' exists
@@ -31,9 +35,29 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+LOCK_FILE = ROOT / "CANONICAL_TRUTH.lock.json"
 GUIDES_JSON = ROOT / "data" / "buying_guides_18.json"
 LLMS_TXT = ROOT / "docs" / "llms.txt"
 DEFAULT_SNAPSHOT_DIR = ROOT / "data" / "snapshots"
+
+PLACEHOLDER_RE = re.compile(
+    r"\b(?:TBD|TODO)\b|verify label|review specs|check dimensions",
+    re.IGNORECASE,
+)
+
+
+def load_canonical_lock(lock_path: Path = LOCK_FILE) -> dict[str, Any]:
+    lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    arch = lock["catalog_and_content_architecture"]
+    article_defs = lock.get("metafield_schema", {}).get("article_definitions", [])
+    qv_def = next((d for d in article_defs if d.get("key") == "quick_verdict"), {})
+    return {
+        "blog_handle": arch["canonical_blog_handle"],
+        "article_handles": list(arch["canonical_article_handles"]),
+        "collection_handles": list(arch["canonical_collection_handles"]),
+        "qv_min": int(qv_def.get("word_count_min", 150)),
+        "qv_max": int(qv_def.get("word_count_max", 250)),
+    }
 
 
 def load_env(env_path: Path) -> dict[str, str]:
@@ -55,30 +79,62 @@ def word_count(text: str) -> int:
     return len(re.findall(r"\b[\w'-]+\b", text or ""))
 
 
-def validate_guides(guides: list[dict[str, Any]]) -> tuple[list[str], list[str]]:
+def validate_guides(
+    guides: list[dict[str, Any]],
+    lock_path: Path = LOCK_FILE,
+    llms_path: Path = LLMS_TXT,
+) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
 
-    llms_text = LLMS_TXT.read_text(encoding="utf-8")
-    expected_handles = re.findall(r"https://petssupplyusa\.com/blogs/pet-guides/([a-z0-9-]+)", llms_text)
-    actual_handles = [g.get("handle", "") for g in guides]
+    cfg = load_canonical_lock(lock_path)
+    blog_handle: str = cfg["blog_handle"]
+    locked_handles: list[str] = cfg["article_handles"]
+    locked_dupes = sorted({h for h in locked_handles if locked_handles.count(h) > 1})
+    if locked_dupes:
+        errors.append(f"CANONICAL_TRUTH.lock.json contains duplicate canonical_article_handles: {locked_dupes}")
+    locked_set = set(locked_handles)
+    allowed_collections = set(cfg["collection_handles"]) | {"all", "vendors"}
+    qv_min, qv_max = cfg["qv_min"], cfg["qv_max"]
 
-    if len(guides) != 18:
-        errors.append(f"Expected 18 buying guides, found {len(guides)}")
-    if set(expected_handles) != set(actual_handles):
-        missing = sorted(set(expected_handles) - set(actual_handles))
-        extra = sorted(set(actual_handles) - set(expected_handles))
+    actual_handles = [g.get("handle", "") for g in guides]
+    actual_dupes = sorted({h for h in actual_handles if actual_handles.count(h) > 1})
+
+    if len(guides) != len(locked_handles):
+        errors.append(f"Expected {len(locked_handles)} buying guides (per CANONICAL_TRUTH.lock.json), found {len(guides)}")
+    if actual_dupes:
+        errors.append(f"Duplicate handles in buying guides JSON: {actual_dupes}")
+    if set(actual_handles) != locked_set:
+        missing = sorted(locked_set - set(actual_handles))
+        extra = sorted(set(actual_handles) - locked_set)
         if missing:
-            errors.append(f"Missing canonical handles from docs/llms.txt: {missing}")
+            errors.append(f"Missing canonical handles from CANONICAL_TRUTH.lock.json: {missing}")
         if extra:
-            errors.append(f"Unexpected non-canonical handles: {extra}")
+            errors.append(f"Unexpected non-canonical handles vs CANONICAL_TRUTH.lock.json: {extra}")
+
+    llms_text = llms_path.read_text(encoding="utf-8")
+    llms_handles = re.findall(rf"https://petssupplyusa\.com/blogs/{re.escape(blog_handle)}/([a-z0-9-]+)", llms_text)
+    llms_dupes = sorted({h for h in llms_handles if llms_handles.count(h) > 1})
+    if len(llms_handles) != len(locked_handles):
+        errors.append(f"docs/llms.txt has {len(llms_handles)} guide URLs (expected {len(locked_handles)} per CANONICAL_TRUTH.lock.json)")
+    if llms_dupes:
+        errors.append(f"docs/llms.txt contains duplicate guide handles: {llms_dupes}")
+    if set(llms_handles) != locked_set:
+        missing = sorted(locked_set - set(llms_handles))
+        extra = sorted(set(llms_handles) - locked_set)
+        if missing:
+            errors.append(f"docs/llms.txt missing canonical handles from CANONICAL_TRUTH.lock.json: {missing}")
+        if extra:
+            errors.append(f"docs/llms.txt has non-canonical handles vs CANONICAL_TRUTH.lock.json: {extra}")
+
+    canonical_paths = {f"/blogs/{blog_handle}/{ch}" for ch in locked_set}
 
     for g in guides:
         h = g.get("handle", "(missing)")
         qv = (g.get("quick_verdict") or "").strip()
         wc = word_count(qv)
-        if wc < 150 or wc > 250:
-            errors.append(f"{h}: quick_verdict has {wc} words (must be 150-250)")
+        if wc < qv_min or wc > qv_max:
+            errors.append(f"{h}: quick_verdict has {wc} words (must be {qv_min}-{qv_max})")
 
         faqs = g.get("faq") or []
         if not (3 <= len(faqs) <= 5):
@@ -90,20 +146,48 @@ def validate_guides(guides: list[dict[str, Any]]) -> tuple[list[str], list[str]]
         rows = g.get("comparison_rows") or []
         if len(rows) < 3:
             errors.append(f"{h}: has {len(rows)} comparison_rows (minimum 3)")
+        row_handles: list[str] = []
         for r in rows:
             url = r.get("product_url", "")
             if "/collections/" in url and "/products/" in url:
                 errors.append(f"{h}: non-canonical collection-scoped product URL: {url}")
-
-        body = g.get("body_html") or ""
-        if "comparison-table" not in body or "<th scope=\"col\">" not in body:
-            errors.append(f"{h}: body_html missing semantic table.comparison-table with <th scope=\"col\">")
-        if re.search(r"/collections/[^\"']+/products/", body):
-            errors.append(f"{h}: body_html contains duplicate /collections/*/products/* URL")
+            elif url.startswith("/products/") and len(url) > len("/products/"):
+                row_handles.append(url[len("/products/"):].strip("/"))
+            else:
+                errors.append(f"{h}: invalid product_url (expected /products/<handle>): {url!r}")
 
         feat = g.get("featured_product_handles") or []
         if not (2 <= len(feat) <= 4):
             warnings.append(f"{h}: featured_product_handles count is {len(feat)} (recommended 2-4)")
+        if set(row_handles) != set(feat):
+            errors.append(f"{h}: comparison_rows product handles {sorted(set(row_handles))} != featured_product_handles {sorted(set(feat))}")
+
+        body = g.get("body_html") or ""
+        if "comparison-table" not in body or '<th scope="col">' not in body:
+            errors.append(f'{h}: body_html missing semantic table.comparison-table with <th scope="col">')
+        if re.search(r"/collections/[^\"']+/products/", body):
+            errors.append(f"{h}: body_html contains duplicate /collections/*/products/* URL")
+        for col_h in sorted(set(re.findall(r"/collections/([a-z0-9][a-z0-9-]*)", body))):
+            if col_h not in allowed_collections:
+                errors.append(f"{h}: body_html references non-locked collection handle '{col_h}'")
+
+        for legacy in g.get("legacy_paths") or []:
+            norm_legacy = legacy.rstrip("/")
+            if norm_legacy in canonical_paths:
+                errors.append(f"{h}: legacy_path '{legacy}' shadows canonical article path in CANONICAL_TRUTH.lock.json")
+
+        text_fields = [
+            g.get("title") or "",
+            g.get("summary") or "",
+            qv,
+            body,
+            *(f"{i.get('question', '')} {i.get('answer', '')}" for i in faqs),
+        ]
+        for chunk in text_fields:
+            m = PLACEHOLDER_RE.search(chunk)
+            if m:
+                errors.append(f"{h}: contains placeholder token {m.group(0)!r}")
+                break
 
     return errors, warnings
 
