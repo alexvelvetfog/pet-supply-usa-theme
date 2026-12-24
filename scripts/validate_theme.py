@@ -662,6 +662,72 @@ def check_required_deliverables() -> None:
         ok("Cloudflare cutover guide includes exact DNS, gray-cloud, WAF, and Email Routing details")
 
 
+def check_trusted_brands_grounding() -> None:
+    """Fail-closed trusted brands check grounded in CANONICAL_TRUTH.lock.json."""
+    lock_path = ROOT / "CANONICAL_TRUTH.lock.json"
+    try:
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        tb = lock["trusted_brands"]
+    except Exception as exc:
+        fail(f"Trusted brands grounding: cannot read trusted_brands from CANONICAL_TRUTH.lock.json: {exc}")
+        return
+
+    if tb.get("status") != "verified_locked":
+        fail(f"trusted_brands.status must be 'verified_locked', got {tb.get('status')!r}")
+        return
+
+    strategy = tb.get("strategy")
+    if strategy == "dynamic_live_shop_vendors":
+        tb_section_path = ROOT / "sections/trusted-brands.liquid"
+        if not tb_section_path.exists():
+            fail("Missing sections/trusted-brands.liquid")
+        else:
+            tb_section = tb_section_path.read_text(encoding="utf-8")
+            missing_tokens = [tok for tok in ("shop.vendors", "url_for_vendor") if tok not in tb_section]
+            if missing_tokens:
+                fail(f"sections/trusted-brands.liquid missing dynamic vendor token(s): {', '.join(missing_tokens)}")
+            else:
+                ok("sections/trusted-brands.liquid renders active brands dynamically via shop.vendors and url_for_vendor")
+
+        if tb.get("hardcoded_brand_highlights_allowed") is False:
+            index_path = ROOT / "templates/index.json"
+            if not index_path.exists():
+                fail("Missing templates/index.json for trusted_brands check")
+            else:
+                try:
+                    index_data = json.loads(index_path.read_text(encoding="utf-8"))
+                    tb_cfg = index_data.get("sections", {}).get("trusted_brands", {})
+                    if tb_cfg.get("blocks") or tb_cfg.get("block_order"):
+                        fail("templates/index.json sections.trusted_brands must have empty blocks and block_order when hardcoded_brand_highlights_allowed is false")
+                    else:
+                        ok("templates/index.json sections.trusted_brands has zero hardcoded brand blocks")
+                except Exception as exc:
+                    fail(f"Trusted brands grounding: cannot parse templates/index.json: {exc}")
+
+            forbidden_re = re.compile(r"\b(West Paw|Farm To Pet|Jeffers)\b|/collections/vendors\?q=", re.IGNORECASE)
+            scan_paths: list[Path] = []
+            for folder in ("layout", "sections", "snippets", "templates", "config", "locales"):
+                base = ROOT / folder
+                if base.exists():
+                    scan_paths += [p for p in base.rglob("*") if p.is_file() and p.suffix in {".liquid", ".json"}]
+            llms_path = ROOT / "docs/llms.txt"
+            if llms_path.exists():
+                scan_paths.append(llms_path)
+
+            hits: list[str] = []
+            for p in sorted(set(scan_paths)):
+                txt = p.read_text(encoding="utf-8", errors="ignore")
+                m = forbidden_re.search(txt)
+                if m:
+                    hits.append(f"{p.relative_to(ROOT).as_posix()}: {m.group(0)!r}")
+            if hits:
+                fail(f"Hardcoded brand highlight violation(s) found: {'; '.join(hits)}")
+            else:
+                ok(f"Zero hardcoded brand highlights across {len(set(scan_paths))} theme/config/llms files")
+    else:
+        ok(f"trusted_brands locked with strategy={strategy!r}")
+
+
 def check_policy_guardrails() -> None:
     """Fail-closed policy checks grounded in CANONICAL_TRUTH.lock.json."""
     lock = json.loads((ROOT / "CANONICAL_TRUTH.lock.json").read_text(encoding="utf-8"))
@@ -716,6 +782,7 @@ def main() -> int:
     check_collection_grounding()
     check_blog_grounding()
     check_article_grounding()
+    check_trusted_brands_grounding()
     check_policy_guardrails()
     check_required_deliverables()
 

@@ -37,7 +37,7 @@
     assign seo_title_text = page_title | append: ' | ' | append: brand_name
   endif
 
-  assign seo_desc = page_description | default: 'Shop curated dog and cat essentials from trusted American brands including West Paw, Farm To Pet, and Jeffers. Fast US shipping and 30-day returns.'
+  assign seo_desc = page_description | default: 'Shop curated dog and cat essentials from trusted pet brands. US shipping with 1-business-day processing and 30-day pre-authorized returns.'
   assign og_type = 'website'
   if template.name == 'product'
     assign og_type = 'product'

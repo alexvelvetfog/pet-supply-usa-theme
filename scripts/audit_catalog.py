@@ -68,11 +68,19 @@ LOCK_PATH = ROOT / "CANONICAL_TRUTH.lock.json"
 DEFAULT_SNAPSHOT_DIR = ROOT / "data" / "snapshots"
 
 
-def load_locked_trusted_brands() -> set[str] | None:
-    """Return locked trusted brands only when human-verified in CANONICAL_TRUTH.lock.json."""
+def load_trusted_brands_config() -> dict[str, Any]:
+    """Return trusted_brands block from CANONICAL_TRUTH.lock.json."""
     lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
-    tb = lock.get("trusted_brands") or {}
-    if tb.get("status") != "verified":
+    tb = lock.get("trusted_brands")
+    return tb if isinstance(tb, dict) else {}
+
+
+def load_locked_trusted_brands() -> set[str] | None:
+    """Return a static trusted brand set only when human-locked as a fixed list."""
+    tb = load_trusted_brands_config()
+    if tb.get("strategy") == "dynamic_live_shop_vendors":
+        return None
+    if tb.get("status") not in ("verified", "verified_locked"):
         return None
     brands = tb.get("brands") or tb.get("vendors") or []
     if not isinstance(brands, list) or not all(isinstance(b, str) and b.strip() for b in brands):
@@ -210,14 +218,14 @@ def fetch_public_catalog(shop_domain: str) -> dict[str, Any]:
 
     # Discover blog URLs from sitemap.xml -> sitemap_blogs*.xml
     code, _, sm_body = http_get_text(f"{base}/sitemap.xml")
-    if code == 200 and "<sitemapindex" in sm_body or "<urlset" in sm_body:
+    if code == 200 and ("<sitemapindex" in sm_body or "<urlset" in sm_body):
         try:
             sm_root = ET.fromstring(sm_body)
             ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
             blog_sitemaps = [
                 el.text.strip()
                 for el in sm_root.findall(".//sm:sitemap/sm:loc", ns)
-                if el.text and "blog" in el.text.lower()
+                if el.text and ("blog" in el.text.lower() or "article" in el.text.lower())
             ]
             for bs_url in blog_sitemaps:
                 bcode, _, bxml = http_get_text(bs_url)
@@ -296,6 +304,8 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
     )
 
     # Audit metrics (observed facts only; no inferred field values or unverified vendor heuristics)
+    tb_cfg = load_trusted_brands_config()
+    is_dynamic_brands = tb_cfg.get("status") == "verified_locked" and tb_cfg.get("strategy") == "dynamic_live_shop_vendors"
     locked_trusted_brands = load_locked_trusted_brands()
     missing_alt_products = []
     missing_sku_products = []
@@ -372,7 +382,9 @@ def write_audit_outputs(snapshot: dict[str, Any]) -> None:
         "|---|---:|---|",
     ]
     for v, cnt in sorted(vendor_counts.items(), key=lambda x: (-x[1], x[0])):
-        if locked_trusted_brands is None:
+        if is_dynamic_brands:
+            mark = "Dynamic (live shop.vendors)"
+        elif locked_trusted_brands is None:
             mark = "Unverified (pending human confirmation in CANONICAL_TRUTH.lock.json)"
         else:
             mark = "Yes" if v in locked_trusted_brands else "No"
@@ -777,9 +789,188 @@ def run_backfill(
     return 0
 
 
+def evaluate_store_parity(
+    snapshot: dict[str, Any],
+    lock: dict[str, Any],
+    guides: list[dict[str, Any]],
+) -> list[tuple[str, str, str]]:
+    """Pure, offline parity gate comparing live storefront snapshot against lock & buying guides."""
+    checks: list[tuple[str, str, str]] = []
+    products = snapshot.get("products") or []
+    collections = snapshot.get("collections") or []
+    blog_urls = snapshot.get("blog_urls") or []
+
+    # 1. Storefront Reachability
+    if snapshot.get("status") != "OK" or len(products) == 0:
+        checks.append(
+            (
+                "FAIL",
+                "Storefront Reachability",
+                f"status={snapshot.get('status')!r}, active_products={len(products)}",
+            )
+        )
+    else:
+        checks.append(
+            (
+                "PASS",
+                "Storefront Reachability",
+                f"status='OK', active_products={len(products)}",
+            )
+        )
+
+    # 2. Live Vendors / Dynamic Brands
+    live_vendors = sorted({(p.get("vendor") or "").strip() for p in products if (p.get("vendor") or "").strip()})
+    tb_status = (lock.get("trusted_brands") or {}).get("status")
+    tb_strategy = (lock.get("trusted_brands") or {}).get("strategy")
+    if len(live_vendors) == 0:
+        checks.append(("FAIL", "Live Vendors / Dynamic Brands", "0 distinct non-blank vendors found across live products"))
+    elif tb_status != "verified_locked":
+        checks.append(
+            (
+                "FAIL",
+                "Live Vendors / Dynamic Brands",
+                f"trusted_brands.status={tb_status!r} (must be 'verified_locked'); live_vendors={len(live_vendors)}",
+            )
+        )
+    else:
+        checks.append(
+            (
+                "PASS",
+                "Live Vendors / Dynamic Brands",
+                f"live_vendors={len(live_vendors)}, lock_status={tb_status!r}, strategy={tb_strategy!r}",
+            )
+        )
+
+    # 3. Collections Parity
+    arch = lock.get("catalog_and_content_architecture") or {}
+    locked_cols = set(arch.get("canonical_collection_handles") or [])
+    live_cols = {(c.get("handle") or "").strip() for c in collections if (c.get("handle") or "").strip()}
+    missing_cols = sorted(locked_cols - live_cols)
+    extra_cols = sorted(live_cols - locked_cols)
+    if missing_cols:
+        checks.append(
+            (
+                "FAIL",
+                "Collections Parity",
+                f"Missing locked collection handle(s) on live store: {missing_cols}",
+            )
+        )
+    elif extra_cols:
+        checks.append(
+            (
+                "WARN",
+                "Collections Parity",
+                f"All {len(locked_cols)} locked collections present; extra live collection(s) outside lock: {extra_cols}",
+            )
+        )
+    else:
+        checks.append(
+            (
+                "PASS",
+                "Collections Parity",
+                f"Exact match: {len(live_cols)} live collections match {len(locked_cols)} locked handles",
+            )
+        )
+
+    # 4. Buying Guides Product Handle Parity
+    live_prod_handles = {(p.get("handle") or "").strip() for p in products if (p.get("handle") or "").strip()}
+    prod_url_re = re.compile(r"/products/([a-z0-9][a-z0-9-]*)")
+    referenced_handles: set[str] = set()
+    for g in guides:
+        for h in g.get("featured_product_handles") or []:
+            if isinstance(h, str) and h.strip():
+                referenced_handles.add(h.strip())
+        for row in g.get("comparison_rows") or []:
+            url = row.get("product_url") or ""
+            referenced_handles.update(prod_url_re.findall(url))
+        referenced_handles.update(prod_url_re.findall(g.get("body_html") or ""))
+
+    missing_prods = sorted(referenced_handles - live_prod_handles)
+    if missing_prods:
+        checks.append(
+            (
+                "FAIL",
+                "Buying Guides Product Handle Parity",
+                f"{len(missing_prods)}/{len(referenced_handles)} guide product handle(s) missing on live store: {missing_prods}",
+            )
+        )
+    else:
+        checks.append(
+            (
+                "PASS",
+                "Buying Guides Product Handle Parity",
+                f"All {len(referenced_handles)} guide product handle(s) exist on live store",
+            )
+        )
+
+    # 5. Buying Guides Live Article Parity
+    blog_handle = arch.get("canonical_blog_handle") or "pet-guides"
+    locked_articles = set(arch.get("canonical_article_handles") or [])
+    article_re = re.compile(rf"/blogs/{re.escape(blog_handle)}/([a-z0-9][a-z0-9-]*)$")
+    live_articles: set[str] = set()
+    for u in blog_urls:
+        clean_u = u.strip().rstrip("/")
+        m = article_re.search(clean_u)
+        if m:
+            live_articles.add(m.group(1))
+
+    missing_articles = sorted(locked_articles - live_articles)
+    extra_articles = sorted(live_articles - locked_articles)
+    if missing_articles:
+        checks.append(
+            (
+                "FAIL",
+                "Buying Guides Live Article Parity",
+                f"Missing locked article handle(s) in live /{blog_handle}/ sitemap ({len(live_articles)}/{len(locked_articles)} present): {missing_articles}",
+            )
+        )
+    elif extra_articles:
+        checks.append(
+            (
+                "WARN",
+                "Buying Guides Live Article Parity",
+                f"All {len(locked_articles)} locked articles present; extra live article(s) outside lock: {extra_articles}",
+            )
+        )
+    else:
+        checks.append(
+            (
+                "PASS",
+                "Buying Guides Live Article Parity",
+                f"Exact match: {len(live_articles)} live /{blog_handle}/ articles match {len(locked_articles)} locked handles",
+            )
+        )
+
+    return checks
+
+
+def run_verify_store(shop: str, strict: bool) -> int:
+    """Read-only live storefront parity verification. Writes zero files."""
+    lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    guides = json.loads((ROOT / "data" / "buying_guides_18.json").read_text(encoding="utf-8"))
+    snapshot = fetch_public_catalog(shop)
+    checks = evaluate_store_parity(snapshot, lock, guides)
+
+    print(f"=== Pet Supply USA — Pre-Upload Live Store Parity Check ({shop}) ===")
+    counts = {"PASS": 0, "WARN": 0, "FAIL": 0}
+    for status, name, detail in checks:
+        counts[status] = counts.get(status, 0) + 1
+        print(f"  [{status:<4}] {name}: {detail}")
+
+    print(f"\nSummary: {counts['PASS']} PASS, {counts['WARN']} WARN, {counts['FAIL']} FAIL")
+    if counts["FAIL"] > 0:
+        return 1
+    if strict and counts["WARN"] > 0:
+        print("Strict mode (--strict): FAIL-CLOSED (exit 1)")
+        return 1
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Pet Supply USA Catalog Audit & Backfill")
     parser.add_argument("--public", action="store_true", help="Run public storefront discovery audit")
+    parser.add_argument("--verify-store", action="store_true", help="Read-only live store parity check against CANONICAL_TRUTH.lock.json and buying_guides_18.json (writes no files)")
+    parser.add_argument("--strict", action="store_true", help="Fail closed on WARN > 0 during --verify-store")
     parser.add_argument("--admin", action="store_true", help="Run Admin GraphQL catalog audit")
     parser.add_argument("--backfill", metavar="CSV", help="Human-verified CSV (outside drafts/) to backfill pet_supply.* metafields")
     parser.add_argument("--apply", action="store_true", help="Apply live mutations during --backfill")
@@ -788,6 +979,9 @@ def main() -> int:
     parser.add_argument("--shop", default="petssupplyusa.myshopify.com", help="Shopify shop domain")
     parser.add_argument("--env-file", default=str(ROOT / ".env"), help="Path to .env file")
     args = parser.parse_args()
+
+    if args.verify_store:
+        return run_verify_store(args.shop, strict=args.strict)
 
     env = load_env(Path(args.env_file))
     if args.rollback:

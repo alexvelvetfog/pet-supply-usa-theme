@@ -29,10 +29,8 @@
 - [Vitamins and Supplements](https://petssupplyusa.com/collections/vitamins-and-supplements)
 - [Winter Dog Gear](https://petssupplyusa.com/collections/winter-dog-gear)
 
-## Curated Trusted Brands
-- [West Paw](https://petssupplyusa.com/collections/vendors?q=West+Paw): Eco-friendly, dishwasher-safe, USA-made Zogoflex dog toys and lick mats.
-- [Farm To Pet](https://petssupplyusa.com/collections/vendors?q=Farm+To+Pet): Single-ingredient dehydrated chicken, turkey, and beef pet treats made in the USA.
-- [Jeffers](https://petssupplyusa.com/collections/vendors?q=Jeffers): Everyday pet care, grooming, health, and durable supply essentials.
+## Brands We Carry
+- Live brand lineup rotates automatically with active store inventory (`shop.vendors`); browse every brand currently in stock on the [Storefront Homepage](https://petssupplyusa.com/) or filter by Brand on [All Products](https://petssupplyusa.com/collections/all).
 
 ## Pet Buying Guides (18 Canonical Guides)
 1. [Compostable Dog Poop Bags Buying Guide](https://petssupplyusa.com/blogs/pet-guides/compostable-dog-poop-bags): Comparing certified compostable rolls, bio-based starter packs, single-pull stations, and clip-on dispensers for daily walks.

@@ -169,7 +169,10 @@
     }
   },
   "trusted_brands": {
-    "status": "unverified_pending_human_confirmation",
-    "notes": "Pending human review of all 43 store vendors before locking canonical trusted brand highlights."
+    "status": "verified_locked",
+    "strategy": "dynamic_live_shop_vendors",
+    "hardcoded_brand_highlights_allowed": false,
+    "source_of_truth": "Shopify live shop.vendors (updates automatically as products are added, archived, or removed)",
+    "excluded_vendors": []
   }
 }

@@ -277,31 +277,55 @@ class TestAuditCatalogRollback(unittest.TestCase):
         self.assertIsNone(audit_catalog.load_locked_trusted_brands())
         self.assertFalse(hasattr(audit_catalog, "TRUSTED_VENDORS"))
 
+        snapshot = {
+            "shop": "petssupplyusa.myshopify.com",
+            "status": "OK",
+            "product_count": 1,
+            "collection_count": 0,
+            "blog_url_count": 0,
+            "collections": [],
+            "blog_urls": [],
+            "products": [
+                {
+                    "id": 1,
+                    "handle": "west-paw-toppl",
+                    "title": "West Paw Toppl",
+                    "vendor": "West Paw",
+                    "product_type": "Toy",
+                    "tags": [],
+                    "variants": [{"id": 11, "sku": "WP-1", "price": "19.95", "available": True}],
+                    "images": [{"id": 21, "alt": "Toppl", "src": "https://example.com/a.jpg"}],
+                    "body_excerpt": "Dog toy",
+                }
+            ],
+        }
+
+        # 1. Current repo lock (dynamic_live_shop_vendors)
         with tempfile.TemporaryDirectory() as tmp:
             tmp_root = Path(tmp)
             shutil.copy2(ROOT / "CANONICAL_TRUTH.lock.json", tmp_root / "CANONICAL_TRUTH.lock.json")
-            snapshot = {
-                "shop": "petssupplyusa.myshopify.com",
-                "status": "OK",
-                "product_count": 1,
-                "collection_count": 0,
-                "blog_url_count": 0,
-                "collections": [],
-                "blog_urls": [],
-                "products": [
-                    {
-                        "id": 1,
-                        "handle": "west-paw-toppl",
-                        "title": "West Paw Toppl",
-                        "vendor": "West Paw",
-                        "product_type": "Toy",
-                        "tags": [],
-                        "variants": [{"id": 11, "sku": "WP-1", "price": "19.95", "available": True}],
-                        "images": [{"id": 21, "alt": "Toppl", "src": "https://example.com/a.jpg"}],
-                        "body_excerpt": "Dog toy",
-                    }
-                ],
+            with (
+                mock.patch.object(audit_catalog, "ROOT", tmp_root),
+                mock.patch.object(audit_catalog, "DRAFTS_DIR", tmp_root / "drafts"),
+                mock.patch.object(audit_catalog, "QUARANTINE_CSV", tmp_root / "drafts" / "quarantine_catalog_review.csv"),
+                mock.patch.object(audit_catalog, "LOCK_PATH", tmp_root / "CANONICAL_TRUTH.lock.json"),
+            ):
+                audit_catalog.write_audit_outputs(snapshot)
+                with (tmp_root / "drafts" / "quarantine_catalog_review.csv").open("r", encoding="utf-8") as fh:
+                    rows = list(csv.DictReader(fh))
+                self.assertEqual(rows[0]["priority"], "normal")
+                report = (tmp_root / "docs" / "CATALOG_AUDIT_REPORT.md").read_text(encoding="utf-8")
+                self.assertIn("Dynamic (live shop.vendors)", report)
+
+        # 2. Explicit unverified lock
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            lock_data = json.loads((ROOT / "CANONICAL_TRUTH.lock.json").read_text(encoding="utf-8"))
+            lock_data["trusted_brands"] = {
+                "status": "unverified_pending_human_confirmation",
+                "notes": "Pending human review.",
             }
+            (tmp_root / "CANONICAL_TRUTH.lock.json").write_text(json.dumps(lock_data, indent=2), encoding="utf-8")
             with (
                 mock.patch.object(audit_catalog, "ROOT", tmp_root),
                 mock.patch.object(audit_catalog, "DRAFTS_DIR", tmp_root / "drafts"),

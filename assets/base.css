@@ -1772,6 +1772,45 @@ p {
   box-shadow: var(--shadow-sm);
 }
 
+.brand-directory {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.brand-directory--spaced {
+  margin-top: 1.25rem;
+}
+
+.brand-directory__item {
+  display: flex;
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-min);
+  padding: 0.5rem 1rem;
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  border: 1.5px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.brand-pill:hover,
+.brand-pill:focus-visible {
+  border-color: var(--color-brand-primary);
+  color: var(--color-brand-primary);
+  background: var(--color-bg-page);
+}
+
 /* --------------------------------------------------------------------------
    Customer Account Layout & Password Gate
    -------------------------------------------------------------------------- */

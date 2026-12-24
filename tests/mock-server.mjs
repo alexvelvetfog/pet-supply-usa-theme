@@ -35,8 +35,8 @@ function renderShell({ title, bodyClass, mainHtml, jsonLd, canonical }) {
     <div class="trust-bar surface-dark" role="region" aria-label="Store announcements and trust highlights" data-trust-bar>
       <div class="container trust-bar__inner">
         <ul class="trust-bar__items">
-          <li class="trust-bar__item"><span>Fast US Shipping on Orders $49+</span></li>
-          <li class="trust-bar__item"><span>Curated Trusted Brands: West Paw, Farm To Pet, Jeffers</span></li>
+          <li class="trust-bar__item"><span>US Shipping &bull; 1-Business-Day Processing</span></li>
+          <li class="trust-bar__item"><span>Curated Dog &amp; Cat Essentials &bull; Updated Live</span></li>
           <li class="trust-bar__item"><span>Save 10% with code</span> <strong class="trust-bar__promo">WELCOME10</strong></li>
         </ul>
         <button type="button" class="icon-btn trust-bar__dismiss" data-trust-bar-dismiss aria-label="Dismiss announcement bar">
@@ -148,7 +148,7 @@ const routes = {
     mainHtml: `<section class="hero-pathway section-pad" aria-labelledby="HeroHeading" data-pet-pathway>
       <div class="container">
         <h1 id="HeroHeading">Everyday Trust &amp; Value for Dogs and Cats</h1>
-        <p class="hero-pathway__lead">Curated essentials from West Paw, Farm To Pet, and Jeffers.</p>
+        <p class="hero-pathway__lead">Curated, vet-smart essentials for dogs and cats.</p>
         <div class="pet-toggle" role="group" aria-label="Filter shopping pathway by pet type">
           <button type="button" class="pet-toggle__btn" data-pet-toggle="all" aria-pressed="true">All Pets</button>
           <button type="button" class="pet-toggle__btn" data-pet-toggle="dog" aria-pressed="false">Shop Dog</button>
@@ -158,6 +158,20 @@ const routes = {
           <article class="pathway-card" data-pet-card="dog"><h2>Shop Dog</h2><a href="/collections/all" class="btn btn--cta">Shop All Products</a></article>
           <article class="pathway-card" data-pet-card="cat"><h2>Shop Cat</h2><a href="/collections/all" class="btn btn--primary">Shop All Products</a></article>
         </div>
+      </div>
+    </section>
+    <section class="section-pad" aria-labelledby="TrustedBrandsHeading-mock">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="TrustedBrandsHeading-mock" class="mb-0">Brands We Carry</h2>
+            <p class="mb-0">Automatically synced with our live catalog &mdash; browse every brand currently in stock.</p>
+          </div>
+        </div>
+        <ul class="brand-directory" aria-label="Active store brands">
+          <li class="brand-directory__item"><a href="/collections/all" class="brand-pill">Brand A</a></li>
+          <li class="brand-directory__item"><a href="/collections/all" class="brand-pill">Brand B</a></li>
+        </ul>
       </div>
     </section>`,
   }),

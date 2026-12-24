@@ -4,7 +4,7 @@
       "type": "hero-pet-pathway",
       "settings": {
         "heading": "Everyday Trust & Value for Dogs and Cats",
-        "subheading": "Curated, vet-smart essentials from West Paw, Farm To Pet, and Jeffers — clearly labeled for chew strength, materials, and easy washability.",
+        "subheading": "Curated, vet-smart essentials for dogs and cats — clearly labeled for chew strength, materials, and easy washability.",
         "dog_treats_collection": "tasty-treats",
         "dog_toys_collection": "toys",
         "dog_beds_collection": "dog-beds",
@@ -66,49 +66,20 @@
       "type": "featured-collection",
       "settings": {
         "heading": "Bestsellers Pet Parents Love",
-        "subheading": "In-stock essentials from West Paw, Farm To Pet, and Jeffers.",
+        "subheading": "In-stock dog and cat essentials from brands currently available in our catalog.",
         "products_to_show": 4
       }
     },
     "trusted_brands": {
       "type": "trusted-brands",
-      "blocks": {
-        "brand_west_paw": {
-          "type": "brand",
-          "settings": {
-            "badge": "USA Made",
-            "name": "West Paw",
-            "description": "Eco-friendly, non-toxic Zogoflex dog toys and lick mats engineered to be dishwasher-safe and built for tough chewers.",
-            "url": "/collections/vendors?q=West+Paw"
-          }
-        },
-        "brand_farm_to_pet": {
-          "type": "brand",
-          "settings": {
-            "badge": "Single Ingredient",
-            "name": "Farm To Pet",
-            "description": "USA-sourced dehydrated chicken, turkey, and beef chips made with zero fillers, grains, or artificial preservatives.",
-            "url": "/collections/vendors?q=Farm+To+Pet"
-          }
-        },
-        "brand_jeffers": {
-          "type": "brand",
-          "settings": {
-            "badge": "Everyday Value",
-            "name": "Jeffers",
-            "description": "Dependable grooming, hygiene, health, and everyday care essentials trusted by pet households nationwide.",
-            "url": "/collections/vendors?q=Jeffers"
-          }
-        }
-      },
-      "block_order": [
-        "brand_west_paw",
-        "brand_farm_to_pet",
-        "brand_jeffers"
-      ],
+      "blocks": {},
+      "block_order": [],
       "settings": {
-        "heading": "Curated Brands Pet Parents Trust",
-        "subheading": "Selected for durability, clean ingredients, and reliable USA sourcing."
+        "heading": "Brands We Carry",
+        "subheading": "Automatically synced with our live catalog — browse every brand currently in stock.",
+        "show_all_vendors": true,
+        "max_brands": 24,
+        "excluded_vendors": ""
       }
     },
     "featured_guides": {
@@ -179,7 +150,7 @@
           "type": "faq",
           "settings": {
             "question": "Which brands do you carry?",
-            "answer": "<p>We curate trusted pet care brands including West Paw, Farm To Pet, and Jeffers — prioritizing transparent ingredients, durable materials, and USA-sourced favorites.</p>"
+            "answer": "<p>Our brand lineup updates automatically with our live catalog as products arrive or rotate out. Browse the Brands We Carry section on our homepage or filter by Brand on <a href=\"/collections/all\">All Products</a> to see every brand currently in stock.</p>"
           }
         }
       },
