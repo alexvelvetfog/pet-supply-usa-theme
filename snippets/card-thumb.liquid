@@ -1,0 +1,41 @@
+{%- comment -%}
+  Reusable 4:3 card thumbnail for collections, buying guides, search results,
+  and optional spotlight brand cards.
+  Renders nothing when thumb_image is blank (never emits a broken image tag or empty box).
+  Usage:
+    {% render 'card-thumb', thumb_image: img, fit: 'cover', href: item.url %}
+    {% render 'card-thumb', thumb_image: img, fit: 'contain', sizes: '(max-width: 520px) 46vw, 240px' %}
+{%- endcomment -%}
+{%- if thumb_image != blank -%}
+  {%- assign thumb_fit = fit | default: 'cover' -%}
+  {%- assign thumb_sizes = sizes | default: '(max-width: 520px) 92vw, (max-width: 960px) 45vw, 320px' -%}
+  {%- if href != blank -%}
+    <a href="{{ href }}" class="card-thumb card-thumb--link" tabindex="-1" aria-hidden="true">
+      <img
+        src="{{ thumb_image | image_url: width: 480 }}"
+        srcset="{{ thumb_image | image_url: width: 240 }} 240w, {{ thumb_image | image_url: width: 480 }} 480w, {{ thumb_image | image_url: width: 720 }} 720w"
+        sizes="{{ thumb_sizes }}"
+        alt=""
+        class="card-thumb__img card-thumb__img--{{ thumb_fit }}"
+        width="480"
+        height="360"
+        loading="lazy"
+        decoding="async"
+      >
+    </a>
+  {%- else -%}
+    <span class="card-thumb">
+      <img
+        src="{{ thumb_image | image_url: width: 480 }}"
+        srcset="{{ thumb_image | image_url: width: 240 }} 240w, {{ thumb_image | image_url: width: 480 }} 480w, {{ thumb_image | image_url: width: 720 }} 720w"
+        sizes="{{ thumb_sizes }}"
+        alt=""
+        class="card-thumb__img card-thumb__img--{{ thumb_fit }}"
+        width="480"
+        height="360"
+        loading="lazy"
+        decoding="async"
+      >
+    </span>
+  {%- endif -%}
+{%- endif -%}

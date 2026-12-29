@@ -4,10 +4,31 @@
     <h1 id="CollectionsHeading">All Collections</h1>
     <ul class="need-grid">
       {%- for collection in collections -%}
+        {%- assign col_image = blank -%}
+        {%- assign col_fit = 'cover' -%}
+        {%- if collection.image != blank -%}
+          {%- assign col_image = collection.image -%}
+          {%- assign col_fit = 'cover' -%}
+        {%- else -%}
+          {%- for col_product in collection.products limit: 8 -%}
+            {%- if col_product.available and col_product.featured_image != blank -%}
+              {%- assign col_image = col_product.featured_image -%}
+              {%- assign col_fit = 'contain' -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- if col_image == blank and collection.products.first.featured_image != blank -%}
+            {%- assign col_image = collection.products.first.featured_image -%}
+            {%- assign col_fit = 'contain' -%}
+          {%- endif -%}
+        {%- endif -%}
         <li>
           <a href="{{ collection.url }}" class="need-card">
-            <span class="need-card__title">{{ collection.title | escape }}</span>
-            <span class="need-card__desc">{{ collection.all_products_count }} item(s)</span>
+            {% render 'card-thumb', thumb_image: col_image, fit: col_fit, sizes: '(max-width: 520px) 46vw, 240px' %}
+            <span class="need-card__body">
+              <span class="need-card__title">{{ collection.title | escape }}</span>
+              <span class="need-card__desc">{{ collection.all_products_count }} item(s)</span>
+            </span>
           </a>
         </li>
       {%- endfor -%}

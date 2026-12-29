@@ -19,7 +19,9 @@
         {%- assign spotlight_count = spotlight_count | plus: 1 -%}
         {%- assign rendered_delimited = rendered_delimited | append: block_lower | append: '|' -%}
         {%- assign fallback_url = block_name | url_for_vendor -%}
+        {%- assign brand_href = block.settings.url | default: fallback_url -%}
         <article class="brand-card" {{ block.shopify_attributes }}>
+          {% render 'card-thumb', thumb_image: block.settings.image, fit: 'contain', href: brand_href %}
           {%- if block.settings.badge != blank -%}
             <p class="mb-1"><span class="badge badge--verified">{{ block.settings.badge | escape }}</span></p>
           {%- endif -%}
@@ -27,7 +29,7 @@
           {%- if block.settings.description != blank -%}
             <p class="mb-2">{{ block.settings.description | escape }}</p>
           {%- endif -%}
-          <a href="{{ block.settings.url | default: fallback_url }}" class="btn btn--secondary card-action">
+          <a href="{{ brand_href }}" class="btn btn--secondary card-action">
             Shop {{ block_name | escape }}
           </a>
         </article>
@@ -137,6 +139,7 @@
       "settings": [
         { "type": "text", "id": "badge", "label": "Badge", "default": "Featured Brand" },
         { "type": "text", "id": "name", "label": "Brand Name (must match live Shopify vendor)" },
+        { "type": "image_picker", "id": "image", "label": "Brand image override" },
         { "type": "textarea", "id": "description", "label": "Description" },
         { "type": "url", "id": "url", "label": "Brand Collection URL (optional override)" }
       ]

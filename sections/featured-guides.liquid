@@ -11,7 +11,28 @@
       {%- assign pinned = block.settings.article -%}
       {%- if pinned != blank -%}
         {%- assign rendered_count = rendered_count | plus: 1 -%}
+        {%- assign guide_image = blank -%}
+        {%- assign guide_fit = 'cover' -%}
+        {%- if block.settings.image != blank -%}
+          {%- assign guide_image = block.settings.image -%}
+          {%- assign guide_fit = 'cover' -%}
+        {%- elsif pinned.image != blank -%}
+          {%- assign guide_image = pinned.image -%}
+          {%- assign guide_fit = 'cover' -%}
+        {%- else -%}
+          {%- assign pinned_products = pinned.metafields.guides.featured_products.value -%}
+          {%- if pinned_products != blank -%}
+            {%- for gp in pinned_products limit: 4 -%}
+              {%- if gp.featured_image != blank -%}
+                {%- assign guide_image = gp.featured_image -%}
+                {%- assign guide_fit = 'contain' -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endif -%}
         <article class="brand-card" {{ block.shopify_attributes }}>
+          {% render 'card-thumb', thumb_image: guide_image, fit: guide_fit, href: pinned.url %}
           <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
           <h3 class="mb-1">{{ pinned.title | escape }}</h3>
           <p class="mb-2">{{ pinned.excerpt_or_content | strip_html | truncatewords: 24 }}</p>
@@ -25,7 +46,25 @@
   {%- if rendered_count == 0 and guides_blog != blank -%}
     {%- for guide in guides_blog.articles limit: guides_limit -%}
       {%- assign rendered_count = rendered_count | plus: 1 -%}
+      {%- assign guide_image = blank -%}
+      {%- assign guide_fit = 'cover' -%}
+      {%- if guide.image != blank -%}
+        {%- assign guide_image = guide.image -%}
+        {%- assign guide_fit = 'cover' -%}
+      {%- else -%}
+        {%- assign guide_products = guide.metafields.guides.featured_products.value -%}
+        {%- if guide_products != blank -%}
+          {%- for gp in guide_products limit: 4 -%}
+            {%- if gp.featured_image != blank -%}
+              {%- assign guide_image = gp.featured_image -%}
+              {%- assign guide_fit = 'contain' -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+      {%- endif -%}
       <article class="brand-card">
+        {% render 'card-thumb', thumb_image: guide_image, fit: guide_fit, href: guide.url %}
         <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
         <h3 class="mb-1">{{ guide.title | escape }}</h3>
         <p class="mb-2">{{ guide.excerpt_or_content | strip_html | truncatewords: 24 }}</p>
@@ -111,6 +150,11 @@
           "type": "article",
           "id": "article",
           "label": "Guide article"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image override"
         }
       ]
     }

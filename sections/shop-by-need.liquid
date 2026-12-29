@@ -21,16 +21,40 @@
       {%- for block in section.blocks -%}
         {%- assign need_collection = block.settings.collection -%}
         {%- if need_collection != blank and need_collection.products_count > 0 -%}
+          {%- assign need_image = blank -%}
+          {%- assign need_fit = 'cover' -%}
+          {%- if block.settings.image != blank -%}
+            {%- assign need_image = block.settings.image -%}
+            {%- assign need_fit = 'cover' -%}
+          {%- elsif need_collection.image != blank -%}
+            {%- assign need_image = need_collection.image -%}
+            {%- assign need_fit = 'cover' -%}
+          {%- else -%}
+            {%- for col_product in need_collection.products limit: 8 -%}
+              {%- if col_product.available and col_product.featured_image != blank -%}
+                {%- assign need_image = col_product.featured_image -%}
+                {%- assign need_fit = 'contain' -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {%- if need_image == blank and need_collection.products.first.featured_image != blank -%}
+              {%- assign need_image = need_collection.products.first.featured_image -%}
+              {%- assign need_fit = 'contain' -%}
+            {%- endif -%}
+          {%- endif -%}
           <li {{ block.shopify_attributes }}>
             <a href="{{ need_collection.url }}" class="need-card">
-              <span class="need-card__title">{{ block.settings.title | default: need_collection.title | escape }}</span>
-              <span class="need-card__desc">
-                {%- if block.settings.description != blank -%}
-                  {{ block.settings.description | escape }}
-                {%- else -%}
-                  {{ need_collection.products_count }}
-                  {% if need_collection.products_count == 1 %}product{% else %}products{% endif %}
-                {%- endif -%}
+              {% render 'card-thumb', thumb_image: need_image, fit: need_fit, sizes: '(max-width: 520px) 46vw, 240px' %}
+              <span class="need-card__body">
+                <span class="need-card__title">{{ block.settings.title | default: need_collection.title | escape }}</span>
+                <span class="need-card__desc">
+                  {%- if block.settings.description != blank -%}
+                    {{ block.settings.description | escape }}
+                  {%- else -%}
+                    {{ need_collection.products_count }}
+                    {% if need_collection.products_count == 1 %}product{% else %}products{% endif %}
+                  {%- endif -%}
+                </span>
               </span>
             </a>
           </li>
@@ -78,6 +102,11 @@
           "id": "title",
           "label": "Title override",
           "info": "Leave blank to use the collection title from Shopify."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image override"
         },
         {
           "type": "text",

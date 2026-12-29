@@ -28,7 +28,25 @@
               {%- if item.object_type == 'product' -%}
                 {% render 'card-product', card_product: item, show_quick_add: true %}
               {%- else -%}
-                <article class="product-card" style="padding: 1.25rem;">
+                {%- assign item_image = blank -%}
+                {%- assign item_fit = 'cover' -%}
+                {%- if item.image != blank -%}
+                  {%- assign item_image = item.image -%}
+                  {%- assign item_fit = 'cover' -%}
+                {%- elsif item.object_type == 'article' -%}
+                  {%- assign item_products = item.metafields.guides.featured_products.value -%}
+                  {%- if item_products != blank -%}
+                    {%- for gp in item_products limit: 4 -%}
+                      {%- if gp.featured_image != blank -%}
+                        {%- assign item_image = gp.featured_image -%}
+                        {%- assign item_fit = 'contain' -%}
+                        {%- break -%}
+                      {%- endif -%}
+                    {%- endfor -%}
+                  {%- endif -%}
+                {%- endif -%}
+                <article class="product-card product-card--padded">
+                  {% render 'card-thumb', thumb_image: item_image, fit: item_fit, href: item.url %}
                   <span class="badge badge--outline mb-1">{{ item.object_type | capitalize }}</span>
                   <h2 class="product-card__title" style="font-size: 1.125rem;">
                     <a href="{{ item.url }}">{{ item.title | escape }}</a>
