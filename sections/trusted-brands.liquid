@@ -41,6 +41,7 @@
 {%- assign directory_count = 0 -%}
 {%- assign show_all = section.settings.show_all_vendors -%}
 {%- assign max_brands = section.settings.max_brands | default: 24 -%}
+{%- assign directory_items_clone = '' -%}
 {%- capture directory_items -%}
   {%- for vendor in shop.vendors -%}
     {%- assign vendor_clean = vendor | strip -%}
@@ -51,9 +52,16 @@
         {%- if show_all or directory_count < max_brands -%}
           {%- assign directory_count = directory_count | plus: 1 -%}
           {%- assign rendered_delimited = rendered_delimited | append: vendor_lower | append: '|' -%}
+          {%- assign vendor_url = vendor_clean | url_for_vendor -%}
           <li class="brand-directory__item">
-            <a href="{{ vendor_clean | url_for_vendor }}" class="brand-pill">{{ vendor_clean | escape }}</a>
+            <a href="{{ vendor_url }}" class="brand-pill">{{ vendor_clean | escape }}</a>
           </li>
+          {%- capture clone_item -%}
+            <li class="brand-directory__item">
+              <a href="{{ vendor_url }}" class="brand-pill" tabindex="-1">{{ vendor_clean | escape }}</a>
+            </li>
+          {%- endcapture -%}
+          {%- assign directory_items_clone = directory_items_clone | append: clone_item -%}
         {%- endif -%}
       {%- endunless -%}
     {%- endif -%}
@@ -73,6 +81,17 @@
           {{ section.settings.subheading | default: 'Automatically synced with our live catalog — browse every brand currently in stock.' | escape }}
         </p>
       </div>
+      {%- if directory_count > 1 -%}
+        <button
+          type="button"
+          class="btn btn--secondary brand-marquee__toggle"
+          data-brand-marquee-toggle
+          aria-controls="BrandMarquee-{{ section.id }}"
+          aria-pressed="false"
+        >
+          Pause
+        </button>
+      {%- endif -%}
     </div>
 
     {%- if spotlight_count > 0 -%}
@@ -82,9 +101,23 @@
     {%- endif -%}
 
     {%- if directory_count > 0 -%}
-      <ul class="brand-directory{% if spotlight_count > 0 %} brand-directory--spaced{% endif %}" aria-label="Active store brands">
-        {{ directory_items }}
-      </ul>
+      <div
+        id="BrandMarquee-{{ section.id }}"
+        class="brand-marquee{% if spotlight_count > 0 %} brand-marquee--spaced{% endif %}{% if directory_count <= 1 %} is-paused{% endif %}"
+        data-brand-marquee
+        style="--brand-marquee-duration: {{ section.settings.rotation_speed | default: 45 }}s;"
+      >
+        <div class="brand-marquee__track">
+          <ul class="brand-marquee__list" aria-label="Active store brands">
+            {{ directory_items }}
+          </ul>
+          {%- if directory_count > 1 -%}
+            <ul class="brand-marquee__list brand-marquee__list--clone" aria-hidden="true">
+              {{ directory_items_clone }}
+            </ul>
+          {%- endif -%}
+        </div>
+      </div>
     {%- elsif total_live_brands == 0 -%}
       <div class="card-surface">
         <p class="mb-0">Brands populate automatically from active products in Shopify (<code>shop.vendors</code>). Add or publish products with a vendor name to display them here.</p>
@@ -124,6 +157,16 @@
       "max": 60,
       "step": 6,
       "default": 24
+    },
+    {
+      "type": "range",
+      "id": "rotation_speed",
+      "label": "Rotation cycle duration (seconds)",
+      "min": 20,
+      "max": 90,
+      "step": 5,
+      "unit": "s",
+      "default": 45
     },
     {
       "type": "textarea",

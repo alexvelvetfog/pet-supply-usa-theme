@@ -228,6 +228,21 @@
     });
   }
 
+  function initBrandMarquee() {
+    document.querySelectorAll('[data-brand-marquee-toggle]').forEach(function (btn) {
+      var targetId = btn.getAttribute('aria-controls');
+      var marquee = targetId ? document.getElementById(targetId) : null;
+      if (!marquee) return;
+
+      btn.addEventListener('click', function () {
+        var paused = marquee.classList.toggle('is-paused');
+        btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        btn.textContent = paused ? 'Play' : 'Pause';
+        announce(paused ? 'Brand rotation paused.' : 'Brand rotation resumed.');
+      });
+    });
+  }
+
   window.PetSupplyA11y = {
     announce: announce,
     createFocusTrap: createFocusTrap,
@@ -239,5 +254,6 @@
     initTrustBar();
     initMobileMenu();
     initPetPathwayToggle();
+    initBrandMarquee();
   });
 })();
