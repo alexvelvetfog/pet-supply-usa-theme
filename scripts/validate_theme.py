@@ -893,11 +893,115 @@ def check_live_store_source_of_truth() -> None:
         ok(f"Zero hardcoded buying guide counts across {len(set(scan_paths))} theme/config/locale files")
 
 
+def _blank_lines_preserving_newlines(match: re.Match[str]) -> str:
+    return re.sub(r"[^\n]", " ", match.group(0))
+
+
+def check_shopify_upload_compatibility() -> None:
+    """Fail-closed checks matching Shopify's strict GitHub theme upload validator."""
+    # 1. Theme info URLs in config/settings_schema.json must be http:// or https://
+    schema_path = ROOT / "config/settings_schema.json"
+    url_errors: list[str] = []
+    blank_defaults: list[str] = []
+
+    def scan_settings_list(settings: object, source: str) -> None:
+        if not isinstance(settings, list):
+            return
+        for item in settings:
+            if not isinstance(item, dict):
+                continue
+            if "id" in item and "type" in item and "default" in item:
+                default_val = item["default"]
+                if isinstance(default_val, str) and default_val.strip() == "":
+                    blank_defaults.append(f"{source} setting id={item['id']!r} has blank default")
+
+    if not schema_path.exists():
+        url_errors.append("Missing config/settings_schema.json")
+    else:
+        try:
+            settings_schema = json.loads(schema_path.read_text(encoding="utf-8"))
+            if not isinstance(settings_schema, list):
+                url_errors.append("config/settings_schema.json root must be a JSON array")
+            else:
+                for idx, section in enumerate(settings_schema, 1):
+                    if not isinstance(section, dict):
+                        continue
+                    for url_key in ("theme_documentation_url", "theme_support_url"):
+                        if url_key in section:
+                            val = section[url_key]
+                            if not isinstance(val, str) or not val.startswith(("http://", "https://")):
+                                url_errors.append(
+                                    f"config/settings_schema.json section {idx}: {url_key} ({val!r}) must start with http:// or https://"
+                                )
+                    scan_settings_list(section.get("settings"), f"config/settings_schema.json[section {idx}]")
+        except Exception as exc:
+            url_errors.append(f"Cannot parse config/settings_schema.json: {exc}")
+
+    if url_errors:
+        fail(f"Shopify upload theme info URL violation(s): {'; '.join(url_errors)}")
+    else:
+        ok("config/settings_schema.json theme info URLs use HTTP/HTTPS")
+
+    # 2. Section schemas (sections/*.liquid) must not have blank string defaults
+    sections_dir = ROOT / "sections"
+    if sections_dir.exists():
+        for p in sorted(sections_dir.glob("*.liquid")):
+            txt = p.read_text(encoding="utf-8")
+            m = re.search(r"\{%\s*schema\s*%\}(.*?)\{%\s*endschema\s*%\}", txt, re.S)
+            if not m:
+                continue
+            try:
+                sec_schema = json.loads(m.group(1))
+            except Exception:
+                continue  # invalid JSON is reported by check_liquid_schemas_and_refs()
+            if not isinstance(sec_schema, dict):
+                continue
+            rel = p.relative_to(ROOT).as_posix()
+            scan_settings_list(sec_schema.get("settings"), rel)
+            for block in sec_schema.get("blocks") or []:
+                if isinstance(block, dict):
+                    b_type = block.get("type", "?")
+                    scan_settings_list(block.get("settings"), f"{rel}[block:{b_type}]")
+
+    if blank_defaults:
+        fail(f"Shopify upload blank schema default(s): {'; '.join(blank_defaults)}")
+    else:
+        ok("Zero blank string defaults across settings_schema.json and section schemas")
+
+    # 3. Liquid {{ ... }} output tags must not contain nested { or } characters
+    curly_hits: list[str] = []
+    for p in sorted(ROOT.rglob("*.liquid")):
+        txt = p.read_text(encoding="utf-8")
+        scan_txt = re.sub(
+            r"\{%-?\s*comment\s*-?%\}.*?\{%-?\s*endcomment\s*-?%\}",
+            _blank_lines_preserving_newlines,
+            txt,
+            flags=re.S,
+        )
+        scan_txt = re.sub(
+            r"\{%-?\s*schema\s*-?%\}.*?\{%-?\s*endschema\s*-?%\}",
+            _blank_lines_preserving_newlines,
+            scan_txt,
+            flags=re.S,
+        )
+        for m in re.finditer(r"\{\{(.*?)\}\}", scan_txt, re.S):
+            inner = m.group(1)
+            if "{" in inner or "}" in inner:
+                line_no = scan_txt.count("\n", 0, m.start()) + 1
+                curly_hits.append(f"{p.relative_to(ROOT).as_posix()}:{line_no}")
+
+    if curly_hits:
+        fail(f"Shopify upload Liquid output tag contains nested braces: {', '.join(curly_hits)}")
+    else:
+        ok("Zero nested curly braces inside Liquid {{ ... }} output tags")
+
+
 def main() -> int:
     check_json_files()
     check_liquid_schemas_and_refs()
     check_liquid_syntax_and_locales()
     check_balanced_liquid_tags()
+    check_shopify_upload_compatibility()
     check_contrast_tokens()
     check_no_overlays()
     check_wcag_guards()

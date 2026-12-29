@@ -12,6 +12,7 @@
 -%}
 
 {%- if template.name == 'index' -%}
+{%- capture search_url_template -%}{{ canonical_base }}/search?q={search_term_string}{%- endcapture -%}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -54,7 +55,7 @@
         "@type": "SearchAction",
         "target": {
           "@type": "EntryPoint",
-          "urlTemplate": {{ canonical_base | append: '/search?q={search_term_string}' | json }}
+          "urlTemplate": {{ search_url_template | json }}
         },
         "query-input": "required name=search_term_string"
       }
