@@ -2,26 +2,27 @@
 
 ## 1. Current Git Commit
 - Worktree: `C:\Users\alexf\.gemini\antigravity\scratch\pet-supply-usa-theme-slice-10`
-- Branch: `slice-10-dynamic-live-brands` (HEAD `da44f43`; Slice 16 uncommitted fixes ready for human review/commit).
-- Remote/main sync: `main` and `origin/main` at `da44f43` (synced prior to Slice 16).
-- Modified/added files (Slice 16 — Shopify GitHub Upload Validation Fixes + Regression Gate):
-  `snippets/seo-json-ld.liquid`, `config/settings_schema.json`, `sections/trusted-brands.liquid`, `scripts/validate_theme.py`, `tests/test_shopify_upload_compatibility.py`, `BATON_PASS.md`.
+- Branch: `slice-10-dynamic-live-brands` (HEAD `b6d4f06`; Slice 17 uncommitted Homepage Dog & Cat Category Photo Tiles slice ready for human review/commit).
+- Remote/main sync: `main` and `origin/main` at `b6d4f06` (prior Slice 16 Shopify upload validation fixes pushed).
+- Modified files (Slice 17 — Homepage Dog & Cat Category Photo Tiles, theme-only):
+  `sections/hero-pet-pathway.liquid`, `assets/base.css`, `BATON_PASS.md`.
 - Local/gitignored: `.env` untouched (never read, printed, or logged).
-- `CANONICAL_TRUTH.lock.json` and `DETERMINISTIC_ENGINEERING_STANDARD.md`: read unmodified.
+- `CANONICAL_TRUTH.lock.json`, `DETERMINISTIC_ENGINEERING_STANDARD.md`, and `templates/index.json`: untouched.
 - **Zero Shopify store mutations executed** (products, inventory, drafts, and menus untouched).
 
 ## 2. Last Verified Passing Gates
-- `python scripts/validate_theme.py`: exit `0` (`Summary: 56 passed, 0 failed`; includes 3 new Shopify upload compatibility checks).
+- `python scripts/validate_theme.py`: exit `0` (`Summary: 56 passed, 0 failed`; includes Shopify upload compatibility checks for HTTP/HTTPS URLs, non-blank schema defaults, and zero nested `{}` in `{{ ... }}`).
 - `python scripts/migrate_buying_guides.py --dry-run`: exit `0` (`Validation summary: 18 guides, 0 errors, 0 warnings`).
-- `python -m unittest discover -s tests -p "test_*.py" -v`: exit `0` (`Ran 64 tests in 2.431s`, `OK`; includes 6 new `TestShopifyUploadCompatibility` tests).
-- Poison-pill proof: temporarily re-injected `"default": ""` on `excluded_vendors` in `sections/trusted-brands.liquid` -> `python scripts/validate_theme.py` exited `1` (`[FAIL] Shopify upload blank schema default(s): sections/trusted-brands.liquid setting id='excluded_vendors' has blank default`, `Summary: 55 passed, 1 failed`), then reverted.
+- `python -m unittest discover -s tests -p "test_*.py" -v`: exit `0` (`Ran 64 tests`, `OK`).
 
-## 3. Defects Fixed & Quarantined Items
-- Fixed 3 Shopify GitHub upload validation errors that blocked `templates/index.json` (causing empty homepage body / missing products & photos in preview):
-  1. `snippets/seo-json-ld.liquid`: moved `'/search?q={search_term_string}'` out of `{{ ... }}` into `{%- capture search_url_template -%}`.
-  2. `config/settings_schema.json`: changed `theme_support_url` from `mailto:support@petssupplyusa.com` to `https://petssupplyusa.com/pages/contact`.
-  3. `sections/trusted-brands.liquid`: removed `"default": ""` from `excluded_vendors` textarea setting (unblocks `templates/index.json` cascade).
+## 3. Changes & Quarantined Items
+- Upgraded homepage **Shop Dog** (`Treats`, `Toys`, `Beds`, `Leashes`, `Lick Mats`, `Grooming`) and **Shop Cat** (`Treats`, `Toys`, `Beds`) pathway links in `sections/hero-pet-pathway.liquid` + `assets/base.css` to visual `4:3` photo tiles (`#f6f6f7` surface, responsive 3-column / 2-column mobile grid) with strict deterministic image resolution:
+  1. Optional Theme Editor `image_picker` override (`cover`; 12 optional schema settings, zero blank defaults).
+  2. Linked collection image `link_collection.image` (`cover`).
+  3. First available product's `featured_image` in `link_collection.products` (fallback `products.first.featured_image`, `contain`).
+  4. Inline SVG category icon placeholder (zero broken `<img>`, zero hardcoded external URLs).
+- Preserved all existing collection handles, links, headings, copy, badge counts, **Shop All** buttons, and locked WCAG 2.2 AA `:root` palette tokens.
 - Quarantined: `128` rows in `drafts/quarantine_catalog_review.csv` (`review_status=quarantine_review`). `--backfill` hard-blocks until human-verified outside `drafts/`.
 
 ## 4. Single Next Scoped Task
-- **Human Operator Checkpoint -> Commit, Push `main`, & Re-Verify Unpublished Preview:** review `git status` / `git diff`, commit Slice 16, fast-forward & push `main` to `origin/main` so Shopify Admin syncs all theme files cleanly (0 failed) for Unpublished preview QA (confirm homepage **Bestsellers Pet Parents Love** renders 4 live products with photos). Phase 2 `--apply` remains held pending preview approval.
+- **Human Operator Checkpoint -> Review, Commit, & Push `main`:** review `git status` / `git diff`, commit this theme-only slice, fast-forward & push `main` to `origin/main` (note: if the Unpublished theme still serves 404 on `/` from the earlier `da44f43` rejected `templates/index.json`, reconnect GitHub in Shopify Admin once so all files sync cleanly at `0 failed`), and preview the visual category tiles. Phase 2 `--apply` remains held pending preview sign-off.

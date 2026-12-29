@@ -44,11 +44,99 @@
         {%- assign link_count = 0 -%}
         {%- capture pet_links -%}
           {%- for link_key in link_keys -%}
+            {%- assign link_label = link_labels[forloop.index0] -%}
             {%- assign setting_id = pet_key | append: '_' | append: link_key | append: '_collection' -%}
             {%- assign link_collection = section.settings[setting_id] -%}
             {%- if link_collection != blank and link_collection.products_count > 0 -%}
               {%- assign link_count = link_count | plus: 1 -%}
-              <li><a href="{{ link_collection.url }}">{{ link_labels[forloop.index0] }}</a></li>
+              {%- assign image_setting_id = pet_key | append: '_' | append: link_key | append: '_image' -%}
+              {%- assign custom_image = section.settings[image_setting_id] -%}
+              {%- assign tile_image = blank -%}
+              {%- assign tile_fit = 'cover' -%}
+              {%- if custom_image != blank -%}
+                {%- assign tile_image = custom_image -%}
+                {%- assign tile_fit = 'cover' -%}
+              {%- elsif link_collection.image != blank -%}
+                {%- assign tile_image = link_collection.image -%}
+                {%- assign tile_fit = 'cover' -%}
+              {%- else -%}
+                {%- for col_product in link_collection.products limit: 8 -%}
+                  {%- if col_product.available and col_product.featured_image != blank -%}
+                    {%- assign tile_image = col_product.featured_image -%}
+                    {%- assign tile_fit = 'contain' -%}
+                    {%- break -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {%- if tile_image == blank and link_collection.products.first.featured_image != blank -%}
+                  {%- assign tile_image = link_collection.products.first.featured_image -%}
+                  {%- assign tile_fit = 'contain' -%}
+                {%- endif -%}
+              {%- endif -%}
+              <li>
+                <a href="{{ link_collection.url }}" class="pathway-tile">
+                  <span class="pathway-tile__media{% if tile_fit == 'contain' %} pathway-tile__media--product{% endif %}">
+                    {%- if tile_image != blank -%}
+                      <img
+                        src="{{ tile_image | image_url: width: 480 }}"
+                        srcset="{{ tile_image | image_url: width: 240 }} 240w, {{ tile_image | image_url: width: 480 }} 480w, {{ tile_image | image_url: width: 720 }} 720w"
+                        sizes="(max-width: 520px) 44vw, (max-width: 767px) 30vw, 180px"
+                        alt=""
+                        class="pathway-tile__img pathway-tile__img--{{ tile_fit }}"
+                        width="480"
+                        height="360"
+                        loading="lazy"
+                        decoding="async"
+                      >
+                    {%- else -%}
+                      <span class="pathway-tile__placeholder" aria-hidden="true">
+                        {%- case link_key -%}
+                          {%- when 'treats' -%}
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z"></path>
+                            </svg>
+                          {%- when 'toys' -%}
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <circle cx="12" cy="12" r="9"></circle>
+                              <path d="M5.6 5.6c3.2 2.4 3.2 10.4 0 12.8"></path>
+                              <path d="M18.4 5.6c-3.2 2.4-3.2 10.4 0 12.8"></path>
+                            </svg>
+                          {%- when 'beds' -%}
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <path d="M3 10a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6H3v-6Z"></path>
+                              <path d="M6 12h12"></path>
+                              <path d="M5 16v2"></path>
+                              <path d="M19 16v2"></path>
+                            </svg>
+                          {%- when 'leashes' -%}
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <circle cx="7" cy="7" r="3"></circle>
+                              <path d="M9.1 9.1 17 17"></path>
+                              <path d="M17 17a2.5 2.5 0 1 0 3.5-3.5l-1.5-1.5"></path>
+                            </svg>
+                          {%- when 'lick_mats' -%}
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+                              <path d="M7 10h2m2 0h2m2 0h2"></path>
+                              <path d="M7 14h2m2 0h2m2 0h2"></path>
+                            </svg>
+                          {%- when 'grooming' -%}
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11Z"></path>
+                            </svg>
+                          {%- else -%}
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                              <circle cx="7" cy="9" r="2.2"></circle>
+                              <circle cx="12" cy="6.5" r="2.2"></circle>
+                              <circle cx="17" cy="9" r="2.2"></circle>
+                              <path d="M12 11c-3.5 0-6 2.8-6 5.5 0 1.8 1.5 3 3.5 3 1 0 1.8-.4 2.5-.4s1.5.4 2.5.4c2 0 3.5-1.2 3.5-3 0-2.7-2.5-5.5-6-5.5z"></path>
+                            </svg>
+                        {%- endcase -%}
+                      </span>
+                    {%- endif -%}
+                  </span>
+                  <span class="pathway-tile__label">{{ link_label }}</span>
+                </a>
+              </li>
             {%- endif -%}
           {%- endfor -%}
         {%- endcapture -%}
@@ -99,27 +187,39 @@
     {
       "type": "header",
       "content": "Dog pathway collections",
-      "info": "Links show only when the collection is set and has products."
+      "info": "Links show only when the collection is set and has products. Optional image overrides fall back to collection image, then first available product image."
     },
     { "type": "collection", "id": "dog_all_collection", "label": "\"Shop All\" button (blank = all products)" },
     { "type": "collection", "id": "dog_treats_collection", "label": "Treats" },
+    { "type": "image_picker", "id": "dog_treats_image", "label": "Treats image override" },
     { "type": "collection", "id": "dog_toys_collection", "label": "Toys" },
+    { "type": "image_picker", "id": "dog_toys_image", "label": "Toys image override" },
     { "type": "collection", "id": "dog_beds_collection", "label": "Beds" },
+    { "type": "image_picker", "id": "dog_beds_image", "label": "Beds image override" },
     { "type": "collection", "id": "dog_leashes_collection", "label": "Leashes" },
+    { "type": "image_picker", "id": "dog_leashes_image", "label": "Leashes image override" },
     { "type": "collection", "id": "dog_lick_mats_collection", "label": "Lick Mats" },
+    { "type": "image_picker", "id": "dog_lick_mats_image", "label": "Lick Mats image override" },
     { "type": "collection", "id": "dog_grooming_collection", "label": "Grooming" },
+    { "type": "image_picker", "id": "dog_grooming_image", "label": "Grooming image override" },
     {
       "type": "header",
       "content": "Cat pathway collections",
-      "info": "Links show only when the collection is set and has products."
+      "info": "Links show only when the collection is set and has products. Optional image overrides fall back to collection image, then first available product image."
     },
     { "type": "collection", "id": "cat_all_collection", "label": "\"Shop All\" button (blank = all products)" },
     { "type": "collection", "id": "cat_treats_collection", "label": "Treats" },
+    { "type": "image_picker", "id": "cat_treats_image", "label": "Treats image override" },
     { "type": "collection", "id": "cat_toys_collection", "label": "Toys" },
+    { "type": "image_picker", "id": "cat_toys_image", "label": "Toys image override" },
     { "type": "collection", "id": "cat_beds_collection", "label": "Beds" },
+    { "type": "image_picker", "id": "cat_beds_image", "label": "Beds image override" },
     { "type": "collection", "id": "cat_leashes_collection", "label": "Leashes" },
+    { "type": "image_picker", "id": "cat_leashes_image", "label": "Leashes image override" },
     { "type": "collection", "id": "cat_lick_mats_collection", "label": "Lick Mats" },
-    { "type": "collection", "id": "cat_grooming_collection", "label": "Grooming" }
+    { "type": "image_picker", "id": "cat_lick_mats_image", "label": "Lick Mats image override" },
+    { "type": "collection", "id": "cat_grooming_collection", "label": "Grooming" },
+    { "type": "image_picker", "id": "cat_grooming_image", "label": "Grooming image override" }
   ],
   "presets": [
     {
