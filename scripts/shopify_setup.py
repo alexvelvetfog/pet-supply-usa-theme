@@ -2,7 +2,7 @@
 """
 Pet Supply USA — Idempotent Shopify Admin GraphQL Setup & Parity Audit
 Python 3 standard library only. Defaults to --dry-run (no mutations).
-Never prints or logs SHOPIFY_ADMIN_TOKEN.
+Never prints or logs SHOPIFY_CLIENT_SECRET, SHOPIFY_ADMIN_TOKEN, or OAuth access tokens.
 
 Usage:
   python scripts/shopify_setup.py --dry-run
@@ -22,6 +22,12 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import shopify_auth  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SNAPSHOT_DIR = ROOT / "data" / "snapshots"
@@ -99,20 +105,7 @@ def load_locked_collection_handles() -> list[str]:
     return list(handles)
 
 
-def load_env(env_path: Path) -> dict[str, str]:
-    values: dict[str, str] = {}
-    if env_path.exists():
-        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
-            line = raw_line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            values[k.strip()] = v.strip().strip('"').strip("'")
-    # Environment variables take precedence over .env file
-    for key in ("SHOPIFY_SHOP", "SHOPIFY_ADMIN_TOKEN", "SHOPIFY_API_VERSION"):
-        if os.environ.get(key):
-            values[key] = os.environ[key]
-    return values
+load_env = shopify_auth.load_env
 
 
 class ShopifyGraphQLClient:
@@ -174,7 +167,7 @@ def print_dry_run_plan(shop: str, api_version: str) -> None:
     print()
     print("To run live against Shopify Admin:")
     print("  1. Copy .env.example to .env")
-    print("  2. Set SHOPIFY_ADMIN_TOKEN=shpat_... (see docs/SHOPIFY_ADMIN_RUNBOOK.md)")
+    print("  2. Set SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET (Dev Dashboard) or SHOPIFY_ADMIN_TOKEN (legacy) — see docs/SHOPIFY_ADMIN_RUNBOOK.md")
     print("  3. Run: python scripts/shopify_setup.py --apply")
 
 
@@ -632,18 +625,22 @@ def main() -> int:
     env = load_env(Path(args.env_file))
     shop = env.get("SHOPIFY_SHOP", "petssupplyusa.myshopify.com")
     api_version = env.get("SHOPIFY_API_VERSION", "2025-01")
-    token = env.get("SHOPIFY_ADMIN_TOKEN", "")
+    try:
+        token = shopify_auth.resolve_admin_token(env, default_shop=shop)
+    except RuntimeError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
 
     if rollback_path is not None:
         if not token:
-            print("ERROR: SHOPIFY_ADMIN_TOKEN is missing. Cannot run --rollback without Admin API access.", file=sys.stderr)
+            print("ERROR: SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET or SHOPIFY_ADMIN_TOKEN is missing. Cannot run --rollback without Admin API access.", file=sys.stderr)
             return 1
         client = ShopifyGraphQLClient(shop, token, api_version)
         return rollback_from_snapshot(client, rollback_path)
 
     if not token:
         if apply_changes:
-            print("ERROR: SHOPIFY_ADMIN_TOKEN is missing. Copy .env.example to .env and add your Custom App token.", file=sys.stderr)
+            print("ERROR: SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET or SHOPIFY_ADMIN_TOKEN is missing. Copy .env.example to .env and configure your Shopify app credentials.", file=sys.stderr)
             return 1
         print_dry_run_plan(shop, api_version)
         return 0

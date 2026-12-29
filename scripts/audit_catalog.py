@@ -41,6 +41,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import shopify_auth  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 DRAFTS_DIR = ROOT / "drafts"
 QUARANTINE_CSV = DRAFTS_DIR / "quarantine_catalog_review.csv"
@@ -100,19 +106,7 @@ def load_locked_collection_handles() -> list[str]:
     return list(handles)
 
 
-def load_env(env_path: Path) -> dict[str, str]:
-    values: dict[str, str] = {}
-    if env_path.exists():
-        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
-            line = raw_line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            values[k.strip()] = v.strip().strip('"').strip("'")
-    for key in ("SHOPIFY_SHOP", "SHOPIFY_ADMIN_TOKEN", "SHOPIFY_API_VERSION"):
-        if os.environ.get(key):
-            values[key] = os.environ[key]
-    return values
+load_env = shopify_auth.load_env
 
 
 def strip_html(text: str) -> str:
@@ -517,11 +511,15 @@ def graphql_call(shop: str, token: str, api_version: str, query: str, variables:
 
 
 def run_admin_audit(env: dict[str, str]) -> int:
-    token = env.get("SHOPIFY_ADMIN_TOKEN", "")
     shop = env.get("SHOPIFY_SHOP", "petssupplyusa.myshopify.com")
     api_version = env.get("SHOPIFY_API_VERSION", "2025-01")
+    try:
+        token = shopify_auth.resolve_admin_token(env, default_shop=shop)
+    except RuntimeError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     if not token:
-        print("ERROR: SHOPIFY_ADMIN_TOKEN missing in .env. Use --public for read-only audit.", file=sys.stderr)
+        print("ERROR: SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET or SHOPIFY_ADMIN_TOKEN missing in .env. Use --public for read-only audit.", file=sys.stderr)
         return 1
 
     q = """
@@ -658,11 +656,15 @@ def rollback_from_snapshot(snapshot_path: Path, env: dict[str, str]) -> int:
         print(f"ERROR: Snapshot {snapshot_path} is not a valid audit_catalog snapshot.", file=sys.stderr)
         return 1
 
-    token = env.get("SHOPIFY_ADMIN_TOKEN", "")
     shop = env.get("SHOPIFY_SHOP", snapshot.get("shop", "petssupplyusa.myshopify.com"))
     api_version = env.get("SHOPIFY_API_VERSION", snapshot.get("api_version", "2025-01"))
+    try:
+        token = shopify_auth.resolve_admin_token(env, default_shop=shop)
+    except RuntimeError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     if not token:
-        print("ERROR: SHOPIFY_ADMIN_TOKEN missing in .env. Cannot run --rollback.", file=sys.stderr)
+        print("ERROR: SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET or SHOPIFY_ADMIN_TOKEN missing in .env. Cannot run --rollback.", file=sys.stderr)
         return 1
 
     print("=== Pet Supply USA — Catalog Backfill Rollback ===")
@@ -775,14 +777,18 @@ def run_backfill(
             print(f"  - /products/{r['handle']} (USA tag={r.get('add_usa_sourced_tag')}, alt='{r.get('suggested_image_alt', '')[:45]}')")
         if len(rows) > 10:
             print(f"  ... and {len(rows) - 10} more rows.")
-        print("Pass --apply with SHOPIFY_ADMIN_TOKEN in .env to execute live updates.")
+        print("Pass --apply with SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET (or legacy SHOPIFY_ADMIN_TOKEN) in .env to execute live updates.")
         return 0
 
-    token = env.get("SHOPIFY_ADMIN_TOKEN", "")
     shop = env.get("SHOPIFY_SHOP", "petssupplyusa.myshopify.com")
     api_version = env.get("SHOPIFY_API_VERSION", "2025-01")
+    try:
+        token = shopify_auth.resolve_admin_token(env, default_shop=shop)
+    except RuntimeError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     if not token:
-        print("ERROR: SHOPIFY_ADMIN_TOKEN missing in .env.", file=sys.stderr)
+        print("ERROR: SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET or SHOPIFY_ADMIN_TOKEN missing in .env.", file=sys.stderr)
         return 1
 
     snapshot = capture_pre_mutation_snapshot(rows, shop, token, api_version)

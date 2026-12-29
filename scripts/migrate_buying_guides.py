@@ -14,7 +14,7 @@ Validates:
   - Every /collections/<handle> link in body_html resolves to locked canonical_collection_handles (+ all, vendors)
   - Zero placeholder tokens (TBD, TODO, verify label, review specs, check dimensions)
 
-With --apply and SHOPIFY_ADMIN_TOKEN in .env:
+With --apply and Dev Dashboard credentials (or legacy SHOPIFY_ADMIN_TOKEN) in .env:
   - Ensures blog handle='pet-guides' exists
   - Upserts all 18 articles (title, handle, body_html, published=True)
   - Resolves featured_product_handles to Product GIDs
@@ -33,6 +33,12 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import shopify_auth  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCK_FILE = ROOT / "CANONICAL_TRUTH.lock.json"
@@ -60,19 +66,7 @@ def load_canonical_lock(lock_path: Path = LOCK_FILE) -> dict[str, Any]:
     }
 
 
-def load_env(env_path: Path) -> dict[str, str]:
-    values: dict[str, str] = {}
-    if env_path.exists():
-        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
-            line = raw_line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            values[k.strip()] = v.strip().strip('"').strip("'")
-    for key in ("SHOPIFY_SHOP", "SHOPIFY_ADMIN_TOKEN", "SHOPIFY_API_VERSION"):
-        if os.environ.get(key):
-            values[key] = os.environ[key]
-    return values
+load_env = shopify_auth.load_env
 
 
 def word_count(text: str) -> int:
@@ -370,10 +364,14 @@ def rollback_from_snapshot(snapshot_path: Path, env: dict[str, str]) -> int:
         return 1
 
     shop = env.get("SHOPIFY_SHOP", snapshot.get("shop", "petssupplyusa.myshopify.com"))
-    token = env.get("SHOPIFY_ADMIN_TOKEN", "")
     api_version = env.get("SHOPIFY_API_VERSION", snapshot.get("api_version", "2025-01"))
+    try:
+        token = shopify_auth.resolve_admin_token(env, default_shop=shop)
+    except RuntimeError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     if not token:
-        print("ERROR: SHOPIFY_ADMIN_TOKEN missing in .env. Cannot run --rollback.", file=sys.stderr)
+        print("ERROR: SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET or SHOPIFY_ADMIN_TOKEN missing in .env. Cannot run --rollback.", file=sys.stderr)
         return 1
 
     print("=== Pet Supply USA — Buying Guides Rollback ===")
@@ -558,10 +556,14 @@ def apply_guides(
     snapshot_dir: Path = DEFAULT_SNAPSHOT_DIR,
 ) -> int:
     shop = env.get("SHOPIFY_SHOP", "petssupplyusa.myshopify.com")
-    token = env.get("SHOPIFY_ADMIN_TOKEN", "")
     api_version = env.get("SHOPIFY_API_VERSION", "2025-01")
+    try:
+        token = shopify_auth.resolve_admin_token(env, default_shop=shop)
+    except RuntimeError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     if not token:
-        print("ERROR: SHOPIFY_ADMIN_TOKEN missing in .env.", file=sys.stderr)
+        print("ERROR: SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET or SHOPIFY_ADMIN_TOKEN missing in .env.", file=sys.stderr)
         return 1
 
     snapshot = capture_pre_mutation_snapshot(guides, shop, token, api_version)
@@ -779,7 +781,7 @@ def main() -> int:
     if args.apply:
         return apply_guides(selected_guides, load_env(Path(args.env_file)), snapshot_dir=Path(args.snapshot_dir))
 
-    print("Dry run passed. Add SHOPIFY_ADMIN_TOKEN to .env and pass --apply to migrate live.")
+    print("Dry run passed. Configure SHOPIFY_CLIENT_ID/SHOPIFY_CLIENT_SECRET (or legacy SHOPIFY_ADMIN_TOKEN) in .env and pass --apply to migrate live.")
     return 0
 
 

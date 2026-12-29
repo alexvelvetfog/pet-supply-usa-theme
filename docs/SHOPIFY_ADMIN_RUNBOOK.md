@@ -7,24 +7,32 @@
 
 ---
 
-## 1. Create a Shopify Custom App & Configure `.env`
+## 1. Create a Shopify Dev Dashboard App & Configure `.env`
 
-1. In **Shopify Admin → Settings → Apps and sales channels → Develop apps**:
-   - Click **Allow custom app development** (if not yet enabled).
-   - Click **Create an app** → name it `Pet Supply USA Theme Ops`.
-2. Under **Configuration → Admin API integration → Configure**, enable these scopes:
+1. In **Shopify Dev Dashboard** (`dev.shopify.com`), open or create your app (`Pet Supply USA Theme Ops`).
+2. Under **Versions → Access scopes**, enable these scopes:
    - `read_products`, `write_products` (catalog audit, `pet_supply.*` metafield definitions & backfill, `USA Sourced` tags, read-only collection parity)
    - `read_content`, `write_content` (`/pages/accessibility`, `guides.*` metafield definitions, `pet-guides` blog & articles)
    - `read_online_store_navigation`, `write_online_store_navigation` (legacy 301 `urlRedirectCreate` / `urlRedirectDelete` in `migrate_buying_guides.py`)
    - `read_discounts` (audit `WELCOME10`)
    - `read_shipping` (audit delivery profiles / shipping rates)
    - `read_legal_policies` (audit `REFUND_POLICY` parity)
-3. Click **Save**, then **Install app** and reveal the **Admin API access token** (`shpat_...`).
-4. Locally (never committed to Git), copy `.env.example` to `.env`:
+3. **Release** the app version and **Install** the app on `petssupplyusa.myshopify.com`.
+4. Under **Settings**, copy your **Client ID** and **Client Secret** (`shpss_...`).
+5. Locally (never committed to Git), copy `.env.example` to `.env`:
    ```powershell
    Copy-Item .env.example .env
    ```
-   Paste the token after `SHOPIFY_ADMIN_TOKEN=`. Confirm `.env` is ignored by running `git status`.
+   Set:
+   ```env
+   SHOPIFY_SHOP=petssupplyusa.myshopify.com
+   SHOPIFY_API_VERSION=2025-01
+   SHOPIFY_CLIENT_ID=<your Client ID>
+   SHOPIFY_CLIENT_SECRET=<your shpss_... Client Secret>
+   SHOPIFY_ADMIN_TOKEN=
+   ```
+   Scripts automatically exchange `SHOPIFY_CLIENT_ID` + `SHOPIFY_CLIENT_SECRET` via `POST https://petssupplyusa.myshopify.com/admin/oauth/access_token` (`grant_type=client_credentials`) for a short-lived Admin API access token in memory. *(Legacy Admin-created custom apps can still leave Client ID/Secret blank and set `SHOPIFY_ADMIN_TOKEN=shpat_...` instead.)*
+6. Confirm `.env` is ignored by running `git status`.
 
 ---
 
