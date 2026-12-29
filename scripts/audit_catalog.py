@@ -6,6 +6,9 @@ Modes:
                         Outputs docs/CATALOG_AUDIT_REPORT.md, the quarantine review queue
                         drafts/quarantine_catalog_review.csv (no inferred values), and the
                         untracked local snapshot data/public_store_snapshot.json.
+                        Fails closed (exit 1, writes no files) on any network/HTTP error
+                        (including HTTP 0), password/WAF gate, invalid JSON/XML, or zero
+                        products.
   --admin               Full Admin GraphQL audit including pet_supply.* and reviews.* metafields.
   --backfill <csv>      Bulk-apply human-verified CSV rows (pet_supply.* metafields, USA Sourced tag).
                         Defaults to dry-run unless --apply is passed. Both modes run the
@@ -184,72 +187,125 @@ def fetch_public_catalog(shop_domain: str) -> dict[str, Any]:
     products: list[dict[str, Any]] = []
     collections: list[dict[str, Any]] = []
     blog_urls: list[str] = []
-    status_note = "OK"
+    errors: list[str] = []
 
     # Paginate /products.json
     for page in range(1, 10):
         code, final_url, body = http_get_text(f"{base}/products.json?limit=250&page={page}")
         if "/password" in final_url or code in (401, 403):
-            status_note = f"Storefront appears password-protected or gated (HTTP {code}, url={final_url})"
+            errors.append(f"Storefront appears password-protected or gated (HTTP {code}, url={final_url})")
             break
         if code != 200:
             if page == 1:
-                status_note = f"Failed fetching /products.json (HTTP {code})"
+                errors.append(f"Failed fetching /products.json (HTTP {code})")
+            else:
+                errors.append(f"Failed fetching /products.json page {page} (HTTP {code})")
             break
         try:
             data = json.loads(body)
         except json.JSONDecodeError:
-            status_note = "Non-JSON response from /products.json (possible password page or WAF challenge)"
+            errors.append(f"Non-JSON response from /products.json page {page} (possible password page or WAF challenge)")
             break
-        batch = data.get("products", [])
+        if not isinstance(data, dict) or not isinstance(data.get("products"), list):
+            errors.append(f"Unexpected JSON payload from /products.json page {page} (missing products list)")
+            break
+        batch = data["products"]
         if not batch:
             break
         products.extend(batch)
         if len(batch) < 250:
             break
 
-    # Fetch /collections.json
-    code, _, body = http_get_text(f"{base}/collections.json?limit=250")
-    if code == 200:
-        try:
-            collections = json.loads(body).get("collections", [])
-        except json.JSONDecodeError:
-            pass
+    # Fetch /collections.json and /sitemap.xml only when /products.json succeeded
+    if not errors:
+        code, final_url, body = http_get_text(f"{base}/collections.json?limit=250")
+        if "/password" in final_url or code in (401, 403):
+            errors.append(f"Storefront /collections.json appears password-protected or gated (HTTP {code}, url={final_url})")
+        elif code != 200:
+            errors.append(f"Failed fetching /collections.json (HTTP {code})")
+        else:
+            try:
+                col_data = json.loads(body)
+                if not isinstance(col_data, dict) or not isinstance(col_data.get("collections"), list):
+                    errors.append("Unexpected JSON payload from /collections.json (missing collections list)")
+                else:
+                    collections = col_data["collections"]
+            except json.JSONDecodeError:
+                errors.append("Non-JSON response from /collections.json (possible password page or WAF challenge)")
 
-    # Discover blog URLs from sitemap.xml -> sitemap_blogs*.xml
-    code, _, sm_body = http_get_text(f"{base}/sitemap.xml")
-    if code == 200 and ("<sitemapindex" in sm_body or "<urlset" in sm_body):
-        try:
-            sm_root = ET.fromstring(sm_body)
-            ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-            blog_sitemaps = [
-                el.text.strip()
-                for el in sm_root.findall(".//sm:sitemap/sm:loc", ns)
-                if el.text and ("blog" in el.text.lower() or "article" in el.text.lower())
-            ]
-            for bs_url in blog_sitemaps:
-                bcode, _, bxml = http_get_text(bs_url)
-                if bcode == 200:
-                    broot = ET.fromstring(bxml)
+        # Discover blog URLs from sitemap.xml -> sitemap_blogs*.xml / sitemap_articles*.xml
+        code, final_url, sm_body = http_get_text(f"{base}/sitemap.xml")
+        if "/password" in final_url or code in (401, 403):
+            errors.append(f"Storefront /sitemap.xml appears password-protected or gated (HTTP {code}, url={final_url})")
+        elif code != 200:
+            errors.append(f"Failed fetching /sitemap.xml (HTTP {code})")
+        elif "<sitemapindex" not in sm_body and "<urlset" not in sm_body:
+            errors.append("Unexpected non-sitemap response from /sitemap.xml")
+        else:
+            try:
+                sm_root = ET.fromstring(sm_body)
+                ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+                blog_sitemaps = [
+                    el.text.strip()
+                    for el in sm_root.findall(".//sm:sitemap/sm:loc", ns)
+                    if el.text and ("blog" in el.text.lower() or "article" in el.text.lower())
+                ]
+                for bs_url in blog_sitemaps:
+                    bcode, bfinal_url, bxml = http_get_text(bs_url)
+                    if "/password" in bfinal_url or bcode in (401, 403):
+                        errors.append(f"Child sitemap {bs_url} appears password-protected or gated (HTTP {bcode}, url={bfinal_url})")
+                        continue
+                    if bcode != 200:
+                        errors.append(f"Failed fetching child sitemap {bs_url} (HTTP {bcode})")
+                        continue
+                    try:
+                        broot = ET.fromstring(bxml)
+                    except ET.ParseError as exc:
+                        errors.append(f"Invalid XML in child sitemap {bs_url} ({exc})")
+                        continue
                     for loc in broot.findall(".//sm:url/sm:loc", ns):
                         if loc.text and "/blogs/" in loc.text:
                             blog_urls.append(loc.text.strip())
-        except Exception:
-            pass
+            except ET.ParseError as exc:
+                errors.append(f"Invalid XML in /sitemap.xml ({exc})")
+
+    unique_blog_urls = sorted(set(blog_urls))
+    status_note = "OK" if not errors else "; ".join(errors)
 
     return {
         "shop": shop_domain,
         "status": status_note,
+        "errors": errors,
         "product_count": len(products),
         "collection_count": len(collections),
-        "blog_url_count": len(blog_urls),
+        "blog_url_count": len(unique_blog_urls),
         "products": products,
         "collections": collections,
-        "blog_urls": sorted(set(blog_urls)),
+        "blog_urls": unique_blog_urls,
     }
 
 
+def validate_public_snapshot(snapshot: dict[str, Any]) -> list[str]:
+    """Fail-closed validation for public catalog snapshots before writing audit outputs."""
+    violations: list[str] = []
+    errors = [e for e in (snapshot.get("errors") or []) if isinstance(e, str) and e.strip()]
+    status = snapshot.get("status")
+    if errors:
+        violations.extend(errors)
+    elif status != "OK":
+        violations.append(f"Public catalog fetch failed: {status!r}")
+
+    products = snapshot.get("products")
+    if not isinstance(products, list) or len(products) == 0:
+        violations.append("Public catalog fetch returned 0 products (refusing to overwrite audit outputs)")
+    return violations
+
+
 def write_audit_outputs(snapshot: dict[str, Any]) -> None:
+    errors = validate_public_snapshot(snapshot)
+    if errors:
+        raise ValueError("; ".join(errors))
+
     data_dir = ROOT / "data"
     docs_dir = ROOT / "docs"
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -966,6 +1022,29 @@ def run_verify_store(shop: str, strict: bool) -> int:
     return 0
 
 
+def run_public_audit(shop: str) -> int:
+    """Fetch public storefront catalog and write audit outputs only when valid."""
+    snapshot = fetch_public_catalog(shop)
+    errors = validate_public_snapshot(snapshot)
+    if errors:
+        print(f"=== Public Catalog Audit FAILED ({shop}) ===", file=sys.stderr)
+        for err in errors:
+            print(f"  [FAIL] {err}", file=sys.stderr)
+        print("No files written. Existing audit outputs were left untouched.", file=sys.stderr)
+        return 1
+
+    write_audit_outputs(snapshot)
+    print(f"=== Public Catalog Audit Complete ({shop}) ===")
+    print(f"Status       : {snapshot['status']}")
+    print(f"Products     : {snapshot['product_count']}")
+    print(f"Collections  : {snapshot['collection_count']}")
+    print(f"Blog URLs    : {snapshot['blog_url_count']}")
+    print("Wrote: docs/CATALOG_AUDIT_REPORT.md")
+    print("Wrote: drafts/quarantine_catalog_review.csv")
+    print("Wrote: data/public_store_snapshot.json")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Pet Supply USA Catalog Audit & Backfill")
     parser.add_argument("--public", action="store_true", help="Run public storefront discovery audit")
@@ -991,17 +1070,7 @@ def main() -> int:
     if args.backfill:
         return run_backfill(Path(args.backfill), env, args.apply, snapshot_dir=Path(args.snapshot_dir))
 
-    snapshot = fetch_public_catalog(args.shop)
-    write_audit_outputs(snapshot)
-    print(f"=== Public Catalog Audit Complete ({args.shop}) ===")
-    print(f"Status       : {snapshot['status']}")
-    print(f"Products     : {snapshot['product_count']}")
-    print(f"Collections  : {snapshot['collection_count']}")
-    print(f"Blog URLs    : {snapshot['blog_url_count']}")
-    print("Wrote: docs/CATALOG_AUDIT_REPORT.md")
-    print("Wrote: drafts/quarantine_catalog_review.csv")
-    print("Wrote: data/public_store_snapshot.json")
-    return 0
+    return run_public_audit(args.shop)
 
 
 if __name__ == "__main__":
