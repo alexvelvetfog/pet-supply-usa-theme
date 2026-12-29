@@ -487,6 +487,17 @@ def check_blog_grounding() -> None:
     url_re = re.compile(r"/blogs/([a-z0-9][a-z0-9-]*)")
     liquid_re = re.compile(r"\bblogs\[\s*['\"]([^'\"]+)['\"]\s*\]")
 
+    def json_blog_settings(node, out: list[str]) -> None:
+        if isinstance(node, dict):
+            for key, val in node.items():
+                if isinstance(val, str) and key == "blog" and val:
+                    out.append(val)
+                else:
+                    json_blog_settings(val, out)
+        elif isinstance(node, list):
+            for item in node:
+                json_blog_settings(item, out)
+
     bad: list[str] = []
     files_checked = 0
     for p in sorted(set(scan)):
@@ -498,6 +509,11 @@ def check_blog_grounding() -> None:
         txt = p.read_text(encoding="utf-8", errors="ignore")
         files_checked += 1
         handles = url_re.findall(txt) + liquid_re.findall(txt)
+        if p.suffix == ".json" and p.parent.name in {"templates", "config", "sections", "customers"}:
+            try:
+                json_blog_settings(json.loads(txt), handles)
+            except Exception:
+                pass  # invalid JSON is reported by check_json_files()
         for h in sorted(set(handles)):
             if h != locked_blog:
                 bad.append(f"{p.relative_to(ROOT)} -> {h}")
@@ -770,6 +786,113 @@ def check_policy_guardrails() -> None:
         ok("Theme copy and docs/llms.txt pass all shipping/returns/promo guardrails")
 
 
+def check_live_store_source_of_truth() -> None:
+    """Fail-closed drift gate ensuring homepage guides, counts, and bestsellers read live Shopify objects."""
+    lock_path = ROOT / "CANONICAL_TRUTH.lock.json"
+    try:
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        arch = lock["catalog_and_content_architecture"]
+        locked_blog = arch["canonical_blog_handle"]
+        locked_collections = arch["canonical_collection_handles"]
+    except Exception as exc:
+        fail(f"Live source-of-truth: cannot read catalog_and_content_architecture from CANONICAL_TRUTH.lock.json: {exc}")
+        return
+
+    if not locked_blog or not isinstance(locked_blog, str) or not locked_collections:
+        fail("Live source-of-truth: canonical_blog_handle or canonical_collection_handles missing in CANONICAL_TRUTH.lock.json")
+        return
+
+    fg_path = ROOT / "sections/featured-guides.liquid"
+    if not fg_path.exists():
+        fail("Live source-of-truth: missing sections/featured-guides.liquid")
+    else:
+        fg_txt = fg_path.read_text(encoding="utf-8")
+        has_articles = ".articles" in fg_txt
+        has_blog_source = (
+            "section.settings.blog" in fg_txt
+            or f"blogs['{locked_blog}']" in fg_txt
+            or f'blogs["{locked_blog}"]' in fg_txt
+        )
+        hardcoded_article_urls = sorted(
+            set(re.findall(rf"/blogs/{re.escape(locked_blog)}/[a-z0-9][a-z0-9-]*", fg_txt))
+        )
+        if not has_articles or not has_blog_source:
+            fail(
+                "sections/featured-guides.liquid must read live blog articles via .articles and section.settings.blog/blogs['"
+                + locked_blog
+                + "']"
+            )
+        elif hardcoded_article_urls:
+            fail(
+                f"sections/featured-guides.liquid must not hardcode article URL(s): {', '.join(hardcoded_article_urls)}"
+            )
+        else:
+            ok(f"sections/featured-guides.liquid reads live '{locked_blog}' articles with zero hardcoded article URLs")
+
+    index_path = ROOT / "templates/index.json"
+    if not index_path.exists():
+        fail("Live source-of-truth: missing templates/index.json")
+    else:
+        try:
+            index_data = json.loads(index_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            fail(f"Live source-of-truth: cannot parse templates/index.json: {exc}")
+            index_data = {}
+
+        if index_data:
+            fg_cfg = index_data.get("sections", {}).get("featured_guides", {})
+            fg_blog = (fg_cfg.get("settings") or {}).get("blog")
+            if fg_cfg.get("blocks") or fg_cfg.get("block_order"):
+                fail("templates/index.json sections.featured_guides must have empty blocks and block_order")
+            elif fg_blog != locked_blog:
+                fail(
+                    f"templates/index.json sections.featured_guides.settings.blog ({fg_blog!r}) != locked handle {locked_blog!r}"
+                )
+            else:
+                ok(f"templates/index.json sections.featured_guides binds live blog '{locked_blog}' with zero hardcoded blocks")
+
+            fb_cfg = index_data.get("sections", {}).get("featured_bestsellers", {})
+            fb_col = (fb_cfg.get("settings") or {}).get("collection")
+            allowed_cols = set(locked_collections) | {"all"}
+            if not fb_col or fb_col not in allowed_cols:
+                fail(
+                    f"templates/index.json sections.featured_bestsellers.settings.collection ({fb_col!r}) must be non-empty and in locked collections (+ 'all')"
+                )
+            else:
+                ok(f"templates/index.json sections.featured_bestsellers binds live collection '{fb_col}'")
+
+    fc_path = ROOT / "sections/featured-collection.liquid"
+    if not fc_path.exists():
+        fail("Live source-of-truth: missing sections/featured-collection.liquid")
+    else:
+        fc_txt = fc_path.read_text(encoding="utf-8")
+        if "collections['all']" not in fc_txt and 'collections["all"]' not in fc_txt:
+            fail("sections/featured-collection.liquid must include live fallback collections['all']")
+        else:
+            ok("sections/featured-collection.liquid includes live collections['all'] fallback")
+
+    hardcoded_count_re = re.compile(
+        r"\b(?:Explore\s+)?All\s+\d+\s+(?:Pet\s+)?(?:Buying\s+)?Guides\b|\b\d+\s+Pet\s+Buying\s+Guides\b",
+        re.IGNORECASE,
+    )
+    scan_paths: list[Path] = []
+    for folder in ("layout", "sections", "snippets", "templates", "config", "locales"):
+        base = ROOT / folder
+        if base.exists():
+            scan_paths += [p for p in base.rglob("*") if p.is_file() and p.suffix in {".liquid", ".json"}]
+
+    hits: list[str] = []
+    for p in sorted(set(scan_paths)):
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        m = hardcoded_count_re.search(txt)
+        if m:
+            hits.append(f"{p.relative_to(ROOT).as_posix()}: {m.group(0)!r}")
+    if hits:
+        fail(f"Hardcoded buying guide count(s) found: {'; '.join(hits)}")
+    else:
+        ok(f"Zero hardcoded buying guide counts across {len(set(scan_paths))} theme/config/locale files")
+
+
 def main() -> int:
     check_json_files()
     check_liquid_schemas_and_refs()
@@ -783,6 +906,7 @@ def main() -> int:
     check_blog_grounding()
     check_article_grounding()
     check_trusted_brands_grounding()
+    check_live_store_source_of_truth()
     check_policy_guardrails()
     check_required_deliverables()
 

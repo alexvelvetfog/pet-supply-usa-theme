@@ -1,4 +1,14 @@
 {%- assign target_collection = section.settings.collection -%}
+{%- if target_collection == blank or target_collection.products_count == 0 -%}
+  {%- if collections['all'] != blank and collections['all'].products_count > 0 -%}
+    {%- assign target_collection = collections['all'] -%}
+  {%- endif -%}
+{%- endif -%}
+{%- assign has_live_products = false -%}
+{%- if target_collection != blank and target_collection.products.size > 0 -%}
+  {%- assign has_live_products = true -%}
+{%- endif -%}
+{%- if has_live_products or request.design_mode -%}
 <section class="section-pad" aria-labelledby="FeaturedCollection-{{ section.id }}">
   <div class="container">
     <div class="section-header">
@@ -19,7 +29,7 @@
       {%- endif -%}
     </div>
 
-    {%- if target_collection != blank and target_collection.products.size > 0 -%}
+    {%- if has_live_products -%}
       <ul class="product-grid">
         {%- for product in target_collection.products limit: section.settings.products_to_show -%}
           <li>
@@ -27,13 +37,14 @@
           </li>
         {%- endfor -%}
       </ul>
-    {%- else -%}
+    {%- elsif request.design_mode -%}
       <div class="card-surface">
         <p class="mb-0">Select a collection in the Theme Editor to showcase curated dog and cat favorites here.</p>
       </div>
     {%- endif -%}
   </div>
 </section>
+{%- endif -%}
 
 {% schema %}
 {

@@ -7,7 +7,8 @@
         </h2>
         <p class="mb-0">{{ section.settings.subheading | default: 'Direct canonical product links with in-stock availability and fast US shipping.' | escape }}</p>
       </div>
-      <a href="/blogs/pet-guides" class="section-header__link">All 18 Buying Guides</a>
+      {%- assign embed_guides_blog = blog | default: blogs['pet-guides'] -%}
+      <a href="{{ embed_guides_blog.url | default: '/blogs/pet-guides' }}" class="section-header__link">{%- if embed_guides_blog != blank and embed_guides_blog.articles_count > 0 -%}All {{ embed_guides_blog.articles_count }} Buying Guides{%- else -%}All Buying Guides{%- endif -%}</a>
     </div>
 
     {%- assign guide_products = article.metafields.guides.featured_products.value -%}

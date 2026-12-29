@@ -67,6 +67,7 @@
       "settings": {
         "heading": "Bestsellers Pet Parents Love",
         "subheading": "In-stock dog and cat essentials from brands currently available in our catalog.",
+        "collection": "frontpage",
         "products_to_show": 4
       }
     },
@@ -84,49 +85,13 @@
     },
     "featured_guides": {
       "type": "featured-guides",
-      "blocks": {
-        "guide_chewers": {
-          "type": "guide",
-          "settings": {
-            "title": "Elk Antler vs. Bully Stick",
-            "summary": "Comparing naturally shed elk and deer antlers with digestible bully sticks and beef sticks by chew strength.",
-            "url": "/blogs/pet-guides/elk-antler-vs-bully-stick"
-          }
-        },
-        "guide_lick_mats": {
-          "type": "guide",
-          "settings": {
-            "title": "Lick Mat vs. Slow Feeder Bowl",
-            "summary": "Comparing textured calming lick mats, whisker-friendly cat mats, and raised-maze bowls for stress relief and pacing.",
-            "url": "/blogs/pet-guides/lick-mat-vs-slow-feeder-bowl"
-          }
-        },
-        "guide_beds": {
-          "type": "guide",
-          "settings": {
-            "title": "How to Choose a Washable Dog Bed",
-            "summary": "Bolstered rounds, flat rectangular mattresses, crate pillows, and elevated mesh cots built for easy laundry care.",
-            "url": "/blogs/pet-guides/how-to-choose-a-washable-dog-bed"
-          }
-        },
-        "guide_treats": {
-          "type": "guide",
-          "settings": {
-            "title": "Salmon Oil for Dogs",
-            "summary": "Extra-virgin Icelandic salmon oil, wild-caught salmon treats, and toppers for healthy skin, coat, and dosing.",
-            "url": "/blogs/pet-guides/salmon-oil-for-dogs"
-          }
-        }
-      },
-      "block_order": [
-        "guide_chewers",
-        "guide_lick_mats",
-        "guide_beds",
-        "guide_treats"
-      ],
+      "blocks": {},
+      "block_order": [],
       "settings": {
         "heading": "Pet Buying Guides & Quick Verdicts",
-        "subheading": "Side-by-side comparisons on chew strength, materials, washability, and ingredients."
+        "subheading": "Side-by-side comparisons on chew strength, materials, washability, and ingredients.",
+        "blog": "pet-guides",
+        "guides_to_show": 4
       }
     },
     "home_faq": {

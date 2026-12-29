@@ -1,3 +1,43 @@
+{%- assign guides_blog = section.settings.blog -%}
+{%- if guides_blog == blank -%}
+  {%- assign guides_blog = blogs['pet-guides'] -%}
+{%- endif -%}
+{%- assign guides_limit = section.settings.guides_to_show | default: 4 -%}
+
+{%- assign rendered_count = 0 -%}
+{%- capture guide_cards -%}
+  {%- if section.blocks.size > 0 -%}
+    {%- for block in section.blocks -%}
+      {%- assign pinned = block.settings.article -%}
+      {%- if pinned != blank -%}
+        {%- assign rendered_count = rendered_count | plus: 1 -%}
+        <article class="brand-card" {{ block.shopify_attributes }}>
+          <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
+          <h3 class="mb-1">{{ pinned.title | escape }}</h3>
+          <p class="mb-2">{{ pinned.excerpt_or_content | strip_html | truncatewords: 24 }}</p>
+          <a href="{{ pinned.url }}" class="btn btn--primary card-action">
+            Read Guide
+          </a>
+        </article>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+  {%- if rendered_count == 0 and guides_blog != blank -%}
+    {%- for guide in guides_blog.articles limit: guides_limit -%}
+      {%- assign rendered_count = rendered_count | plus: 1 -%}
+      <article class="brand-card">
+        <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
+        <h3 class="mb-1">{{ guide.title | escape }}</h3>
+        <p class="mb-2">{{ guide.excerpt_or_content | strip_html | truncatewords: 24 }}</p>
+        <a href="{{ guide.url }}" class="btn btn--primary card-action">
+          Read Guide
+        </a>
+      </article>
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- if rendered_count > 0 or request.design_mode -%}
 <section class="section-pad" aria-labelledby="FeaturedGuidesHeading-{{ section.id }}">
   <div class="container">
     <div class="section-header">
@@ -9,50 +49,27 @@
           {{ section.settings.subheading | default: 'Side-by-side comparisons on chew strength, materials, washability, and ingredients.' | escape }}
         </p>
       </div>
-      <a href="/blogs/pet-guides" class="section-header__link">Explore All 18 Guides</a>
+      <a href="{{ guides_blog.url | default: '/blogs/pet-guides' }}" class="section-header__link">
+        {%- if guides_blog != blank and guides_blog.articles_count > 0 -%}
+          Explore All {{ guides_blog.articles_count }} Guides
+        {%- else -%}
+          Explore All Guides
+        {%- endif -%}
+      </a>
     </div>
 
-    <div class="brand-grid">
-      {%- if section.blocks.size > 0 -%}
-        {%- for block in section.blocks -%}
-          <article class="brand-card" {{ block.shopify_attributes }}>
-            <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
-            <h3 class="mb-1">{{ block.settings.title | escape }}</h3>
-            <p class="mb-2">{{ block.settings.summary | escape }}</p>
-            <a href="{{ block.settings.url | default: '/blogs/pet-guides' }}" class="btn btn--primary card-action">
-              Read Guide
-            </a>
-          </article>
-        {%- endfor -%}
-      {%- else -%}
-        <article class="brand-card">
-          <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
-          <h3 class="mb-1">Elk Antler vs. Bully Stick</h3>
-          <p class="mb-2">Comparing naturally shed elk and deer antlers with digestible bully sticks and beef sticks by chew strength.</p>
-          <a href="/blogs/pet-guides/elk-antler-vs-bully-stick" class="btn btn--primary card-action">Read Guide</a>
-        </article>
-        <article class="brand-card">
-          <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
-          <h3 class="mb-1">Lick Mat vs. Slow Feeder Bowl</h3>
-          <p class="mb-2">Comparing textured calming lick mats, whisker-friendly cat mats, and raised-maze bowls for stress relief and pacing.</p>
-          <a href="/blogs/pet-guides/lick-mat-vs-slow-feeder-bowl" class="btn btn--primary card-action">Read Guide</a>
-        </article>
-        <article class="brand-card">
-          <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
-          <h3 class="mb-1">How to Choose a Washable Dog Bed</h3>
-          <p class="mb-2">Bolstered rounds, flat rectangular mattresses, crate pillows, and elevated mesh cots built for easy laundry care.</p>
-          <a href="/blogs/pet-guides/how-to-choose-a-washable-dog-bed" class="btn btn--primary card-action">Read Guide</a>
-        </article>
-        <article class="brand-card">
-          <p class="mb-1"><span class="badge badge--outline">Buying Guide</span></p>
-          <h3 class="mb-1">Salmon Oil for Dogs</h3>
-          <p class="mb-2">Extra-virgin Icelandic salmon oil, wild-caught salmon treats, and toppers for healthy skin, coat, and dosing.</p>
-          <a href="/blogs/pet-guides/salmon-oil-for-dogs" class="btn btn--primary card-action">Read Guide</a>
-        </article>
-      {%- endif -%}
-    </div>
+    {%- if rendered_count > 0 -%}
+      <div class="brand-grid">
+        {{ guide_cards }}
+      </div>
+    {%- else -%}
+      <div class="card-surface">
+        <p class="mb-0">Buying guides populate automatically from the selected Shopify blog. Publish articles in the live blog or pin specific articles using blocks in the Theme Editor.</p>
+      </div>
+    {%- endif -%}
   </div>
 </section>
+{%- endif -%}
 
 {% schema %}
 {
@@ -69,57 +86,39 @@
       "id": "subheading",
       "label": "Subheading",
       "default": "Side-by-side comparisons on chew strength, materials, washability, and ingredients."
+    },
+    {
+      "type": "blog",
+      "id": "blog",
+      "label": "Buying Guides blog"
+    },
+    {
+      "type": "range",
+      "id": "guides_to_show",
+      "label": "Guides to show",
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "default": 4
     }
   ],
   "blocks": [
     {
-      "type": "guide",
-      "name": "Buying Guide Card",
+      "type": "article",
+      "name": "Pinned Guide",
       "settings": [
-        { "type": "text", "id": "title", "label": "Guide Title" },
-        { "type": "textarea", "id": "summary", "label": "One-sentence summary" },
-        { "type": "url", "id": "url", "label": "Canonical Guide URL" }
+        {
+          "type": "article",
+          "id": "article",
+          "label": "Guide article"
+        }
       ]
     }
   ],
   "max_blocks": 6,
   "presets": [
     {
-      "name": "Featured Buying Guides",
-      "blocks": [
-        {
-          "type": "guide",
-          "settings": {
-            "title": "Elk Antler vs. Bully Stick",
-            "summary": "Comparing naturally shed elk and deer antlers with digestible bully sticks and beef sticks by chew strength.",
-            "url": "/blogs/pet-guides/elk-antler-vs-bully-stick"
-          }
-        },
-        {
-          "type": "guide",
-          "settings": {
-            "title": "Lick Mat vs. Slow Feeder Bowl",
-            "summary": "Comparing textured calming lick mats, whisker-friendly cat mats, and raised-maze bowls for stress relief and pacing.",
-            "url": "/blogs/pet-guides/lick-mat-vs-slow-feeder-bowl"
-          }
-        },
-        {
-          "type": "guide",
-          "settings": {
-            "title": "How to Choose a Washable Dog Bed",
-            "summary": "Bolstered rounds, flat rectangular mattresses, crate pillows, and elevated mesh cots built for easy laundry care.",
-            "url": "/blogs/pet-guides/how-to-choose-a-washable-dog-bed"
-          }
-        },
-        {
-          "type": "guide",
-          "settings": {
-            "title": "Salmon Oil for Dogs",
-            "summary": "Extra-virgin Icelandic salmon oil, wild-caught salmon treats, and toppers for healthy skin, coat, and dosing.",
-            "url": "/blogs/pet-guides/salmon-oil-for-dogs"
-          }
-        }
-      ]
+      "name": "Featured Buying Guides"
     }
   ]
 }
