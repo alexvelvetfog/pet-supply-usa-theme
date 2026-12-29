@@ -7,26 +7,9 @@
     {%- paginate blog.articles by 12 -%}
       <ul class="product-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));">
         {%- for article in blog.articles -%}
-          {%- assign art_image = blank -%}
-          {%- assign art_fit = 'cover' -%}
-          {%- if article.image != blank -%}
-            {%- assign art_image = article.image -%}
-            {%- assign art_fit = 'cover' -%}
-          {%- else -%}
-            {%- assign art_products = article.metafields.guides.featured_products.value -%}
-            {%- if art_products != blank -%}
-              {%- for gp in art_products limit: 4 -%}
-                {%- if gp.featured_image != blank -%}
-                  {%- assign art_image = gp.featured_image -%}
-                  {%- assign art_fit = 'contain' -%}
-                  {%- break -%}
-                {%- endif -%}
-              {%- endfor -%}
-            {%- endif -%}
-          {%- endif -%}
           <li>
             <article class="product-card product-card--padded">
-              {% render 'card-thumb', thumb_image: art_image, fit: art_fit, href: article.url %}
+              {% render 'guide-thumb', guide_article: article, href: article.url, allow_product_lookup: true %}
               <p class="mb-1"><span class="badge badge--verified">Buying Guide</span></p>
               <h2 class="product-card__title" style="font-size: 1.1875rem;">
                 <a href="{{ article.url }}">{{ article.title | escape }}</a>

@@ -21,18 +21,7 @@
       </p>
     </header>
 
-    {%- if article.image -%}
-      <figure class="mb-2" style="margin-inline: 0;">
-        <img
-          src="{{ article.image | image_url: width: 1000 }}"
-          alt="{{ article.image.alt | default: article.title | escape }}"
-          width="1000"
-          height="560"
-          style="width: 100%; border-radius: var(--radius-md);"
-          loading="eager"
-        >
-      </figure>
-    {%- endif -%}
+    {% render 'guide-thumb', guide_article: article, variant: 'hero', allow_product_lookup: true %}
 
     {%- if quick_verdict != blank -%}
       <aside class="quick-verdict" aria-labelledby="QuickVerdictHeading">

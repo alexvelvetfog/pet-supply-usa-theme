@@ -1,0 +1,239 @@
+{%- comment -%}
+  Deterministic live photography resolver for Buying Guides (cards and article hero).
+  Resolution cascade:
+    1. Explicit override_image or article.image (editorial, fit: cover)
+    2. article.metafields.guides.featured_products (fit: contain)
+    3. First /products/<handle> link in article.content when allow_product_lookup is true (max 1 lookup/article)
+    4. Live Shopify collection match (/collections/<handle> link, tag handle match, or deterministic topic map)
+    5. Guaranteed live fallback via collections['frontpage'], then collections['all']
+  Parameters:
+    - guide_article: Shopify article object (required)
+    - override_image: optional image override (e.g., pinned block image)
+    - href: optional link URL for card mode
+    - sizes: optional sizes attribute for card mode
+    - variant: 'card' (default) or 'hero'
+    - allow_product_lookup: boolean (default false; keep false on unbounded lists such as search)
+{%- endcomment -%}
+{%- assign resolved_image = blank -%}
+{%- assign resolved_fit = 'cover' -%}
+{%- assign thumb_variant = variant | default: 'card' -%}
+
+{%- comment -%} Tier 1: editorial image {%- endcomment -%}
+{%- if override_image != blank -%}
+  {%- assign resolved_image = override_image -%}
+  {%- assign resolved_fit = 'cover' -%}
+{%- elsif guide_article.image != blank -%}
+  {%- assign resolved_image = guide_article.image -%}
+  {%- assign resolved_fit = 'cover' -%}
+{%- endif -%}
+
+{%- comment -%} Tier 2: guides.featured_products metafield {%- endcomment -%}
+{%- if resolved_image == blank and guide_article != blank -%}
+  {%- assign meta_products = guide_article.metafields.guides.featured_products.value -%}
+  {%- if meta_products != blank -%}
+    {%- for gp in meta_products limit: 4 -%}
+      {%- if gp.featured_image != blank -%}
+        {%- assign resolved_image = gp.featured_image -%}
+        {%- assign resolved_fit = 'contain' -%}
+        {%- break -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endif -%}
+
+{%- comment -%} Tier 3: first /products/<handle> link in content (max 1 lookup per article) {%- endcomment -%}
+{%- if resolved_image == blank and allow_product_lookup and guide_article.content contains '/products/' -%}
+  {%- assign prod_parts = guide_article.content | split: '/products/' -%}
+  {%- if prod_parts.size > 1 -%}
+    {%- assign raw_prod = prod_parts[1] | split: '"' | first | split: "'" | first | split: '?' | first | split: '#' | first | split: '/' | first | split: '<' | first | split: ' ' | first | strip -%}
+    {%- if raw_prod != blank -%}
+      {%- assign linked_prod = all_products[raw_prod] -%}
+      {%- if linked_prod != blank and linked_prod.featured_image != blank -%}
+        {%- assign resolved_image = linked_prod.featured_image -%}
+        {%- assign resolved_fit = 'contain' -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endif -%}
+
+{%- comment -%} Tier 4 & 5: live collection match -> deterministic in-stock product photo {%- endcomment -%}
+{%- if resolved_image == blank and guide_article != blank -%}
+  {%- assign matched_collection = blank -%}
+
+  {%- comment -%} Tier 4a: /collections/<handle> link in content {%- endcomment -%}
+  {%- if guide_article.content contains '/collections/' -%}
+    {%- assign col_parts = guide_article.content | split: '/collections/' -%}
+    {%- for part in col_parts offset: 1 limit: 3 -%}
+      {%- assign raw_col = part | split: '"' | first | split: "'" | first | split: '?' | first | split: '#' | first | split: '/' | first | split: '<' | first | split: ' ' | first | strip -%}
+      {%- if raw_col != blank and raw_col != 'all' and raw_col != 'vendors' -%}
+        {%- assign cand_col = collections[raw_col] -%}
+        {%- if cand_col != blank -%}
+          {%- if cand_col.products_count > 0 or cand_col.image != blank -%}
+            {%- assign matched_collection = cand_col -%}
+            {%- break -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+
+  {%- comment -%} Tier 4b: article tags matching a live collection handle {%- endcomment -%}
+  {%- if matched_collection == blank and guide_article.tags.size > 0 -%}
+    {%- for tag in guide_article.tags -%}
+      {%- assign tag_handle = tag | handleize -%}
+      {%- if tag_handle != blank and tag_handle != 'all' and tag_handle != 'vendors' -%}
+        {%- assign cand_col = collections[tag_handle] -%}
+        {%- if cand_col != blank -%}
+          {%- if cand_col.products_count > 0 or cand_col.image != blank -%}
+            {%- assign matched_collection = cand_col -%}
+            {%- break -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+
+  {%- comment -%} Tier 4c: deterministic topic mapping to locked collection handles {%- endcomment -%}
+  {%- if matched_collection == blank -%}
+    {%- assign article_slug = guide_article.handle | split: '/' | last | default: '' -%}
+    {%- assign guide_key = article_slug | append: ' ' | append: guide_article.title | downcase -%}
+    {%- assign topic_handle = 'frontpage' -%}
+    {%- assign is_cat_topic = false -%}
+    {%- if guide_key contains 'cat' -%}
+      {%- assign is_cat_topic = true -%}
+    {%- endif -%}
+
+    {%- assign has_bed_word = false -%}
+    {%- if guide_key contains 'bed' or guide_key contains 'hideaway' or guide_key contains 'heated' -%}
+      {%- assign has_bed_word = true -%}
+    {%- endif -%}
+    {%- assign has_treat_word = false -%}
+    {%- if guide_key contains 'treat' or guide_key contains 'snack' -%}
+      {%- assign has_treat_word = true -%}
+    {%- endif -%}
+    {%- assign has_cat_toy_word = false -%}
+    {%- if guide_key contains 'toy' or guide_key contains 'scratch' or guide_key contains 'enrichment' or guide_key contains 'nail' -%}
+      {%- assign has_cat_toy_word = true -%}
+    {%- endif -%}
+
+    {%- if is_cat_topic and has_bed_word -%}
+      {%- assign topic_handle = 'cat-beds' -%}
+    {%- elsif is_cat_topic and has_treat_word -%}
+      {%- assign topic_handle = 'cat-treats' -%}
+    {%- elsif is_cat_topic and has_cat_toy_word -%}
+      {%- assign topic_handle = 'cat-toys' -%}
+    {%- elsif guide_key contains 'poop' or guide_key contains 'cleanup' or guide_key contains 'waste' or guide_key contains 'litter' -%}
+      {%- assign topic_handle = 'home-cleanup' -%}
+    {%- elsif guide_key contains 'antler' or guide_key contains 'bully' or guide_key contains 'chew' -%}
+      {%- assign topic_handle = 'chews-and-antlers' -%}
+    {%- elsif guide_key contains 'leash' or guide_key contains 'harness' or guide_key contains 'collar' -%}
+      {%- assign topic_handle = 'leashes' -%}
+    {%- elsif guide_key contains 'shampoo' or guide_key contains 'conditioner' or guide_key contains 'groom' -%}
+      {%- assign topic_handle = 'shampoo-and-conditioner' -%}
+    {%- elsif guide_key contains 'lick' or guide_key contains 'bowl' or guide_key contains 'feeder' -%}
+      {%- assign topic_handle = 'food-bowls-and-lick-mats' -%}
+    {%- elsif guide_key contains 'winter' or guide_key contains 'coat' or guide_key contains 'jacket' -%}
+      {%- assign topic_handle = 'winter-dog-gear' -%}
+    {%- elsif guide_key contains 'apparel' or guide_key contains 'sweater' or guide_key contains 'boot' -%}
+      {%- assign topic_handle = 'apparel' -%}
+    {%- elsif guide_key contains 'salmon' or guide_key contains 'oil' or guide_key contains 'vitamin' or guide_key contains 'supplement' -%}
+      {%- assign topic_handle = 'vitamins-and-supplements' -%}
+    {%- elsif guide_key contains 'first-aid' or guide_key contains 'first aid' or guide_key contains 'health' -%}
+      {%- assign topic_handle = 'health-and-first-aid' -%}
+    {%- elsif guide_key contains 'bed' or guide_key contains 'mat' or guide_key contains 'crate' or guide_key contains 'pillow' -%}
+      {%- assign topic_handle = 'dog-beds' -%}
+    {%- elsif has_treat_word -%}
+      {%- assign topic_handle = 'tasty-treats' -%}
+    {%- elsif guide_key contains 'toy' or guide_key contains 'fetch' or guide_key contains 'puzzle' or guide_key contains 'puppy' -%}
+      {%- assign topic_handle = 'toys' -%}
+    {%- elsif is_cat_topic -%}
+      {%- assign topic_handle = 'cat-toys' -%}
+    {%- endif -%}
+
+    {%- assign cand_col = collections[topic_handle] -%}
+    {%- if cand_col != blank -%}
+      {%- if cand_col.products_count > 0 or cand_col.image != blank -%}
+        {%- assign matched_collection = cand_col -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+
+  {%- comment -%} Tier 5: guaranteed live store fallback {%- endcomment -%}
+  {%- assign mc_usable = false -%}
+  {%- if matched_collection != blank -%}
+    {%- if matched_collection.products_count > 0 or matched_collection.image != blank -%}
+      {%- assign mc_usable = true -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- unless mc_usable -%}
+    {%- assign fp_col = collections['frontpage'] -%}
+    {%- if fp_col != blank -%}
+      {%- if fp_col.products_count > 0 or fp_col.image != blank -%}
+        {%- assign matched_collection = fp_col -%}
+        {%- assign mc_usable = true -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endunless -%}
+  {%- unless mc_usable -%}
+    {%- assign matched_collection = collections['all'] -%}
+  {%- endunless -%}
+
+  {%- if matched_collection != blank and matched_collection.products_count > 0 -%}
+    {%- assign pool_size = matched_collection.products.size -%}
+    {%- if pool_size > 8 -%}
+      {%- assign pool_size = 8 -%}
+    {%- endif -%}
+    {%- assign start_idx = 0 -%}
+    {%- if pool_size > 1 and guide_article.id != blank -%}
+      {%- assign start_idx = guide_article.id | modulo: pool_size -%}
+    {%- endif -%}
+
+    {%- for col_product in matched_collection.products limit: 8 offset: start_idx -%}
+      {%- if col_product.available and col_product.featured_image != blank -%}
+        {%- assign resolved_image = col_product.featured_image -%}
+        {%- assign resolved_fit = 'contain' -%}
+        {%- break -%}
+      {%- endif -%}
+    {%- endfor -%}
+
+    {%- if resolved_image == blank -%}
+      {%- for col_product in matched_collection.products limit: 8 -%}
+        {%- if col_product.available and col_product.featured_image != blank -%}
+          {%- assign resolved_image = col_product.featured_image -%}
+          {%- assign resolved_fit = 'contain' -%}
+          {%- break -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+
+    {%- if resolved_image == blank and matched_collection.products.first.featured_image != blank -%}
+      {%- assign resolved_image = matched_collection.products.first.featured_image -%}
+      {%- assign resolved_fit = 'contain' -%}
+    {%- endif -%}
+  {%- endif -%}
+
+  {%- if resolved_image == blank and matched_collection != blank and matched_collection.image != blank -%}
+    {%- assign resolved_image = matched_collection.image -%}
+    {%- assign resolved_fit = 'cover' -%}
+  {%- endif -%}
+{%- endif -%}
+
+{%- if resolved_image != blank -%}
+  {%- if thumb_variant == 'hero' -%}
+    <figure class="article-hero-media{% if resolved_fit == 'contain' %} article-hero-media--product{% endif %} mb-2">
+      <img
+        src="{{ resolved_image | image_url: width: 1000 }}"
+        srcset="{{ resolved_image | image_url: width: 480 }} 480w, {{ resolved_image | image_url: width: 720 }} 720w, {{ resolved_image | image_url: width: 1000 }} 1000w"
+        sizes="(max-width: 767px) 92vw, 760px"
+        alt="{{ resolved_image.alt | default: guide_article.title | escape }}"
+        class="article-hero-media__img article-hero-media__img--{{ resolved_fit }}"
+        width="1000"
+        height="560"
+        loading="eager"
+        decoding="async"
+      >
+    </figure>
+  {%- else -%}
+    {% render 'card-thumb', thumb_image: resolved_image, fit: resolved_fit, href: href, sizes: sizes %}
+  {%- endif -%}
+{%- endif -%}
