@@ -27,7 +27,7 @@
           {%- if block.settings.description != blank -%}
             <p class="mb-2">{{ block.settings.description | escape }}</p>
           {%- endif -%}
-          <a href="{{ block.settings.url | default: fallback_url }}" class="btn btn--secondary" style="margin-top: auto;">
+          <a href="{{ block.settings.url | default: fallback_url }}" class="btn btn--secondary card-action">
             Shop {{ block_name | escape }}
           </a>
         </article>

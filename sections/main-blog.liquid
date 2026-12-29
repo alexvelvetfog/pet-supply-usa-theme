@@ -14,7 +14,7 @@
                 <a href="{{ article.url }}">{{ article.title | escape }}</a>
               </h2>
               <p class="mt-1 mb-2">{{ article.excerpt_or_content | strip_html | truncatewords: 24 }}</p>
-              <a href="{{ article.url }}" class="btn btn--secondary" style="margin-top: auto;">Read Guide</a>
+              <a href="{{ article.url }}" class="btn btn--secondary card-action">Read Guide</a>
             </article>
           </li>
         {%- endfor -%}
