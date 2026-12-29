@@ -535,6 +535,23 @@ def rollback_from_snapshot(snapshot_path: Path, env: dict[str, str]) -> int:
     return 0
 
 
+def select_guides_for_apply(
+    guides: list[dict[str, Any]],
+    handles: list[str] | None,
+) -> list[dict[str, Any]]:
+    if handles is None:
+        return list(guides)
+    normalized = [h.strip() for h in handles]
+    if not normalized or any(not h for h in normalized):
+        raise ValueError("At least one non-empty handle is required with --handles.")
+    known = {g.get("handle", "") for g in guides}
+    unknown = sorted({h for h in normalized if h not in known})
+    if unknown:
+        raise ValueError(f"Unknown or non-canonical handle(s): {', '.join(unknown)}")
+    target_set = set(normalized)
+    return [g for g in guides if g.get("handle") in target_set]
+
+
 def apply_guides(
     guides: list[dict[str, Any]],
     env: dict[str, str],
@@ -656,8 +673,9 @@ def apply_guides(
             if ph not in prod_cache:
                 pnode = gql_call(shop, token, api_version, prod_q, {"handle": ph}).get("productByHandle")
                 prod_cache[ph] = pnode["id"] if pnode else ""
-            if prod_cache[ph]:
-                gids.append(prod_cache[ph])
+            if not prod_cache[ph]:
+                raise RuntimeError(f"Unresolved featured product handle '{ph}' for guide '{h}'")
+            gids.append(prod_cache[ph])
 
         mfs = [
             {
@@ -687,7 +705,7 @@ def apply_guides(
             )
         mf_res = gql_call(shop, token, api_version, mf_m, {"metafields": mfs})["metafieldsSet"]
         if mf_res["userErrors"]:
-            print(f"  [WARN] {h} metafields: {mf_res['userErrors']}")
+            raise RuntimeError(f"Metafields update failed for {h}: {mf_res['userErrors']}")
 
         # Create 301 redirects for legacy paths
         for legacy in g.get("legacy_paths") or []:
@@ -701,7 +719,7 @@ def apply_guides(
 
         print(f"  [{action}] /blogs/pet-guides/{h} (featured_products={len(gids)}, faqs={len(g['faq'])})")
 
-    print("\nAll 18 Buying Guides migrated.")
+    print(f"\nMigrated {len(guides)} Buying Guide(s).")
     return 0
 
 
@@ -712,6 +730,12 @@ def main() -> int:
     mode.add_argument("--apply", action="store_true", help="Execute live Shopify Admin mutations")
     mode.add_argument("--rollback", metavar="SNAPSHOT", help="Rollback live Admin state from a pre-mutation snapshot JSON")
     parser.add_argument("--snapshot-dir", default=str(DEFAULT_SNAPSHOT_DIR), help="Directory for pre-mutation snapshots")
+    parser.add_argument(
+        "--handles",
+        nargs="+",
+        metavar="HANDLE",
+        help="Optional subset of canonical article handles to sync on --apply (full 18-guide validation still runs)",
+    )
     parser.add_argument("--input", default=str(GUIDES_JSON), help="Path to buying_guides_18.json")
     parser.add_argument("--env-file", default=str(ROOT / ".env"), help="Path to .env file")
     args = parser.parse_args()
@@ -744,8 +768,16 @@ def main() -> int:
     if errors:
         return 1
 
+    try:
+        selected_guides = select_guides_for_apply(guides, args.handles)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    if args.handles:
+        print(f"Selected {len(selected_guides)} target guide(s): {', '.join(g['handle'] for g in selected_guides)}")
+
     if args.apply:
-        return apply_guides(guides, load_env(Path(args.env_file)), snapshot_dir=Path(args.snapshot_dir))
+        return apply_guides(selected_guides, load_env(Path(args.env_file)), snapshot_dir=Path(args.snapshot_dir))
 
     print("Dry run passed. Add SHOPIFY_ADMIN_TOKEN to .env and pass --apply to migrate live.")
     return 0

@@ -413,6 +413,164 @@ class TestMigrateBuyingGuidesRollback(unittest.TestCase):
             bad.write_text('{"script": "shopify_setup"}', encoding="utf-8")
             self.assertEqual(migrate_buying_guides.rollback_from_snapshot(bad, env), 1)
 
+    def test_select_guides_subset_apply_and_rollback_leaves_other_article_untouched(self) -> None:
+        fake = FakeShopifyAdmin()
+        fake.blogs.append({"id": "gid://shopify/Blog/1", "handle": "pet-guides", "title": "Buying Guides"})
+        fake.articles.extend(
+            [
+                {
+                    "id": "gid://shopify/Article/50",
+                    "handle": "guide-one",
+                    "title": "Old Title 1",
+                    "body": "<p>Old body 1</p>",
+                    "summary": "Old summary 1",
+                    "isPublished": True,
+                    "blog": {"id": "gid://shopify/Blog/1", "handle": "pet-guides"},
+                    "metafields": {"nodes": []},
+                },
+                {
+                    "id": "gid://shopify/Article/51",
+                    "handle": "guide-two",
+                    "title": "Keep Title 2",
+                    "body": "<p>Keep body 2</p>",
+                    "summary": "Keep summary 2",
+                    "isPublished": True,
+                    "blog": {"id": "gid://shopify/Blog/1", "handle": "pet-guides"},
+                    "metafields": {"nodes": []},
+                },
+            ]
+        )
+        initial_state = fake.snapshot_state()
+        guide_two_before = copy.deepcopy(fake.articles[1])
+
+        guides = [
+            {
+                "handle": "guide-one",
+                "title": "New Title 1",
+                "body_html": "<p>New body 1</p>",
+                "summary": "New summary 1",
+                "quick_verdict": "New verdict 1",
+                "faq": [{"question": "Q1", "answer": "A1"}],
+                "featured_product_handles": ["west-paw-toppl"],
+                "legacy_paths": [],
+            },
+            {
+                "handle": "guide-two",
+                "title": "Should Not Change",
+                "body_html": "<p>Should not change</p>",
+                "summary": "Should not change",
+                "quick_verdict": "Should not change",
+                "faq": [{"question": "Q2", "answer": "A2"}],
+                "featured_product_handles": [],
+                "legacy_paths": [],
+            },
+        ]
+        selected = migrate_buying_guides.select_guides_for_apply(guides, ["guide-one", "guide-one"])
+        self.assertEqual([g["handle"] for g in selected], ["guide-one"])
+
+        env = {
+            "SHOPIFY_SHOP": "petssupplyusa.myshopify.com",
+            "SHOPIFY_ADMIN_TOKEN": "shpat_test_dummy",
+            "SHOPIFY_API_VERSION": "2025-01",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(
+                migrate_buying_guides,
+                "gql_call",
+                side_effect=lambda s, t, v, q, vars=None: fake.handle(q, vars),
+            ):
+                rc_apply = migrate_buying_guides.apply_guides(selected, env, snapshot_dir=Path(tmp))
+                self.assertEqual(rc_apply, 0)
+                self.assertEqual(fake.articles[0]["title"], "New Title 1")
+                self.assertEqual(fake.articles[1], guide_two_before)
+
+                snaps = list(Path(tmp).glob("migrate_buying_guides_*.json"))
+                self.assertEqual(len(snaps), 1)
+                snap_data = json.loads(snaps[0].read_text(encoding="utf-8"))
+                self.assertEqual([a["handle"] for a in snap_data["articles"]], ["guide-one"])
+
+                rc_rb = migrate_buying_guides.rollback_from_snapshot(snaps[0], env)
+                self.assertEqual(rc_rb, 0)
+                self.assertEqual(fake.snapshot_state(), initial_state)
+
+    def test_select_guides_rejects_unknown_and_blank_handles(self) -> None:
+        guides = [{"handle": "guide-one"}, {"handle": "guide-two"}]
+        with self.assertRaisesRegex(ValueError, "Unknown or non-canonical handle\\(s\\): invalid-poison-handle"):
+            migrate_buying_guides.select_guides_for_apply(guides, ["guide-one", "invalid-poison-handle"])
+        with self.assertRaisesRegex(ValueError, "non-empty handle"):
+            migrate_buying_guides.select_guides_for_apply(guides, [])
+        with self.assertRaisesRegex(ValueError, "non-empty handle"):
+            migrate_buying_guides.select_guides_for_apply(guides, ["   "])
+
+    def test_apply_guides_fails_closed_on_metafields_user_errors(self) -> None:
+        fake = FakeShopifyAdmin()
+        fake.blogs.append({"id": "gid://shopify/Blog/1", "handle": "pet-guides", "title": "Buying Guides"})
+        guides = [
+            {
+                "handle": "guide-one",
+                "title": "New Title 1",
+                "body_html": "<p>New body 1</p>",
+                "summary": "New summary 1",
+                "quick_verdict": "New verdict 1",
+                "faq": [{"question": "Q1", "answer": "A1"}],
+                "featured_product_handles": [],
+                "legacy_paths": [],
+            }
+        ]
+        env = {
+            "SHOPIFY_SHOP": "petssupplyusa.myshopify.com",
+            "SHOPIFY_ADMIN_TOKEN": "shpat_test_dummy",
+            "SHOPIFY_API_VERSION": "2025-01",
+        }
+
+        def failing_mf_gql(
+            shop: str,
+            token: str,
+            api_version: str,
+            query: str,
+            variables: dict[str, Any] | None = None,
+        ) -> dict[str, Any]:
+            if "metafieldsSet(" in query:
+                return {"metafieldsSet": {"userErrors": [{"field": "metafields", "message": "Invalid metafield"}]}}
+            return fake.handle(query, variables)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(migrate_buying_guides, "gql_call", side_effect=failing_mf_gql):
+                with self.assertRaisesRegex(RuntimeError, "Metafields update failed for guide-one"):
+                    migrate_buying_guides.apply_guides(guides, env, snapshot_dir=Path(tmp))
+
+    def test_apply_guides_fails_closed_on_unresolved_featured_product(self) -> None:
+        fake = FakeShopifyAdmin()
+        fake.blogs.append({"id": "gid://shopify/Blog/1", "handle": "pet-guides", "title": "Buying Guides"})
+        guides = [
+            {
+                "handle": "guide-one",
+                "title": "New Title 1",
+                "body_html": "<p>New body 1</p>",
+                "summary": "New summary 1",
+                "quick_verdict": "New verdict 1",
+                "faq": [{"question": "Q1", "answer": "A1"}],
+                "featured_product_handles": ["missing-product-handle"],
+                "legacy_paths": [],
+            }
+        ]
+        env = {
+            "SHOPIFY_SHOP": "petssupplyusa.myshopify.com",
+            "SHOPIFY_ADMIN_TOKEN": "shpat_test_dummy",
+            "SHOPIFY_API_VERSION": "2025-01",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(
+                migrate_buying_guides,
+                "gql_call",
+                side_effect=lambda s, t, v, q, vars=None: fake.handle(q, vars),
+            ):
+                with self.assertRaisesRegex(
+                    RuntimeError,
+                    "Unresolved featured product handle 'missing-product-handle' for guide 'guide-one'",
+                ):
+                    migrate_buying_guides.apply_guides(guides, env, snapshot_dir=Path(tmp))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -2,24 +2,25 @@
 
 ## 1. Current Git Commit
 - Worktree: `C:\Users\alexf\.gemini\antigravity\scratch\pet-supply-usa-theme-slice-10`
-- Branch: `slice-10-dynamic-live-brands` (HEAD `6a9db24`, Slice 13 Scope A uncommitted checkpoint ready for human commit).
-- Modified/added files (Slice 13 Scope A — Fail-Closed Public Audit):
-  `scripts/audit_catalog.py`, `tests/test_public_audit_fail_closed.py`, `BATON_PASS.md`.
-- Local/gitignored: `node_modules/` installed via `npm ci`; `data/public_store_snapshot.json` (`128` products, `16` collections, `19` blog URLs). `package-lock.json` unmodified.
+- Branch: `slice-10-dynamic-live-brands` (HEAD `d049fc6`; Slice 14 uncommitted checkpoint ready for human commit).
+- Remote/main sync: `main` and `origin/main` fast-forwarded and pushed to `d049fc6` (`83ee709..d049fc6`).
+- Modified files (Slice 14 Scope B — Targeted Fail-Closed Guide Sync):
+  `scripts/migrate_buying_guides.py`, `tests/test_rollback_snapshots.py`, `BATON_PASS.md`.
+- Local/gitignored: `node_modules/` installed via `npm ci`; `data/public_store_snapshot.json`. `package-lock.json` unmodified.
 - `CANONICAL_TRUTH.lock.json` and `DETERMINISTIC_ENGINEERING_STANDARD.md`: read unmodified.
 
 ## 2. Last Verified Passing Gates
-- `python -m unittest discover -s tests -p "test_*.py" -v`: exit `0` (`Ran 40 tests in 0.978s`, `OK`; includes 11 new tests in `tests/test_public_audit_fail_closed.py`).
-- Offline `HTTP 0` poison-pill proof — `python scripts/audit_catalog.py --public` (sandboxed offline): exit `1` (`[FAIL] Failed fetching /products.json (HTTP 0)`, zero files written; SHA-256 unchanged for `docs/CATALOG_AUDIT_REPORT.md`, `drafts/quarantine_catalog_review.csv`, and `data/public_store_snapshot.json`).
+- `python -m unittest discover -s tests -p "test_*.py" -v`: exit `0` (`Ran 44 tests in 0.817s`, `OK`; includes 4 new tests in `tests/test_rollback_snapshots.py` covering `--handles` subset apply/rollback, unknown/blank handle rejection, `metafieldsSet` `userErrors` fail-closed, and unresolved featured product fail-closed).
 - `python scripts/validate_theme.py`: exit `0` (`48 passed, 0 failed`).
 - `python scripts/migrate_buying_guides.py --dry-run`: exit `0` (`18 guides, 0 errors, 0 warnings`).
-- `python scripts/audit_catalog.py --verify-store --strict` (live read-only): exit `0` (`5 PASS, 0 WARN, 0 FAIL`; `active_products=128`, `live_vendors=46`, `16/16` collections, `60/60` guide products, `18/18` live `/pet-guides/` articles).
-- Prior Slice 12 gates retained (theme/CSS/templates unchanged in Slice 13): `npm run lint:theme` exit `0`, `npx playwright test tests/a11y.spec.ts` exit `0` (`18 passed`).
+- `python scripts/migrate_buying_guides.py --dry-run --handles compostable-dog-poop-bags portable-dog-mats-for-place-training`: exit `0` (`Selected 2 target guide(s): compostable-dog-poop-bags, portable-dog-mats-for-place-training`).
+- Poison-pill proof — `python scripts/migrate_buying_guides.py --dry-run --handles invalid-poison-handle`: exit `1` (`ERROR: Unknown or non-canonical handle(s): invalid-poison-handle`).
+- Retained prior gates (theme/CSS/templates/live store unchanged in Slice 14): Slice 13 `python scripts/audit_catalog.py --verify-store --strict` exit `0` (`5 PASS, 0 WARN, 0 FAIL`); Slice 12 `npm run lint:theme` exit `0`, `npx playwright test tests/a11y.spec.ts` exit `0` (`18 passed`).
 
 ## 3. Known Open Defects & Quarantined Items
 - Quarantined: `128` rows in `drafts/quarantine_catalog_review.csv` (`review_status=quarantine_review`). `--backfill` hard-blocks until human-verified outside `drafts/`.
-- Live Shopify Admin sync pending: `compostable-dog-poop-bags` and `portable-dog-mats-for-place-training` updated locally in `data/buying_guides_18.json`; live `/blogs/pet-guides/` articles carry prior copy until operator runs `python scripts/migrate_buying_guides.py --apply`.
-- `.env` not yet configured in this worktree (`ENV_EXISTS=False`). Full Liquid section preview (e.g., `hero-pet-pathway.liquid` `.pathway-card__cta` and `main-404.liquid`) still awaits unpublished Shopify staging theme preview.
+- `.env` absent in this worktree (`ENV_EXISTS=False`): live Shopify Admin sync for `compostable-dog-poop-bags` and `portable-dog-mats-for-place-training` awaits human `.env` setup, `python scripts/shopify_setup.py --dry-run`, and `python scripts/migrate_buying_guides.py --apply --handles compostable-dog-poop-bags portable-dog-mats-for-place-training`.
+- Unpublished Shopify staging theme connection/preview on `alexvelvetfog/pet-supply-usa-theme` (`main` at `d049fc6`) awaits human QA (`hero-pet-pathway.liquid` `.pathway-card__cta`, `main-404.liquid`, filters, PDP, cart drawer, `/pages/accessibility`, `/blogs/pet-guides/<handle>`).
 
 ## 4. Single Next Scoped Task
-- **Slice 14 — Staging Theme Merge/Upload & Buying Guides Sync (Scope B):** human operator commits Slice 13 first, then prepares the staging theme merge/upload to `main` and live Shopify Admin sync for `compostable-dog-poop-bags` and `portable-dog-mats-for-place-training`.
+- **Human Operator Checkpoint -> Slice 15 (Live Staging QA & 2-Guide Sync):** commit Slice 14, connect `alexvelvetfog/pet-supply-usa-theme` (`main`) as an Unpublished staging theme in Shopify Admin, configure `.env` locally, and run/authorize `python scripts/shopify_setup.py --dry-run` + `python scripts/migrate_buying_guides.py --apply --handles compostable-dog-poop-bags portable-dog-mats-for-place-training`.
