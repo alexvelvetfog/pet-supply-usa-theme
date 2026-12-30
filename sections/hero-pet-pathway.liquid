@@ -1,20 +1,41 @@
+{%- assign hero_image = section.settings.hero_image -%}
 <section class="hero-pathway section-pad" aria-labelledby="HeroHeading" data-pet-pathway>
   <div class="container">
-    <div class="hero-pathway__header">
-      <p class="hero-pathway__eyebrow">
-        <span class="badge badge--verified">USA Sourced Favorites</span>
-        <span>Fast US Shipping &middot; 30-Day Returns</span>
-      </p>
-      <h1 id="HeroHeading">{{ section.settings.heading | default: 'Everyday Trust & Value for Dogs and Cats' | escape }}</h1>
-      <p class="hero-pathway__lead">
-        {{ section.settings.subheading | default: 'Curated, vet-smart essentials for dogs and cats — clearly labeled for chew strength, materials, and easy washability.' | escape }}
-      </p>
+    <div class="hero-pathway__top{% if hero_image != blank %} hero-pathway__top--with-media{% endif %}">
+      <div class="hero-pathway__header">
+        <p class="hero-pathway__eyebrow">
+          <span class="badge badge--verified">USA Sourced Favorites</span>
+          <span>Fast US Shipping &middot; 30-Day Returns</span>
+        </p>
+        <h1 id="HeroHeading">{{ section.settings.heading | default: 'Everyday Trust & Value for Dogs and Cats' | escape }}</h1>
+        <p class="hero-pathway__lead">
+          {{ section.settings.subheading | default: 'Curated, vet-smart essentials for dogs and cats — clearly labeled for chew strength, materials, and easy washability.' | escape }}
+        </p>
 
-      <div class="pet-toggle" role="group" aria-label="Filter shopping pathway by pet type">
-        <button type="button" class="pet-toggle__btn" data-pet-toggle="all" aria-pressed="true">All Pets</button>
-        <button type="button" class="pet-toggle__btn" data-pet-toggle="dog" aria-pressed="false">Shop Dog</button>
-        <button type="button" class="pet-toggle__btn" data-pet-toggle="cat" aria-pressed="false">Shop Cat</button>
+        <div class="pet-toggle" role="group" aria-label="Filter shopping pathway by pet type">
+          <button type="button" class="pet-toggle__btn" data-pet-toggle="all" aria-pressed="true">All Pets</button>
+          <button type="button" class="pet-toggle__btn" data-pet-toggle="dog" aria-pressed="false">Shop Dog</button>
+          <button type="button" class="pet-toggle__btn" data-pet-toggle="cat" aria-pressed="false">Shop Cat</button>
+        </div>
       </div>
+
+      {%- if hero_image != blank -%}
+        {%- assign hero_alt = section.settings.hero_image_alt | default: hero_image.alt | default: 'Pet Supply USA dogs and cats essentials' -%}
+        <div class="hero-pathway__media">
+          <img
+            src="{{ hero_image | image_url: width: 960 }}"
+            srcset="{{ hero_image | image_url: width: 480 }} 480w, {{ hero_image | image_url: width: 720 }} 720w, {{ hero_image | image_url: width: 960 }} 960w, {{ hero_image | image_url: width: 1200 }} 1200w"
+            sizes="(max-width: 767px) 92vw, 44vw"
+            alt="{{ hero_alt | escape }}"
+            class="hero-pathway__img"
+            width="960"
+            height="720"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+          >
+        </div>
+      {%- endif -%}
     </div>
 
     {%- comment -%}
@@ -183,6 +204,17 @@
       "id": "subheading",
       "label": "Subheading",
       "default": "Curated, vet-smart essentials for dogs and cats — clearly labeled for chew strength, materials, and easy washability."
+    },
+    {
+      "type": "image_picker",
+      "id": "hero_image",
+      "label": "Hero feature image",
+      "info": "Shown beside the hero heading on desktop and below the heading on mobile."
+    },
+    {
+      "type": "text",
+      "id": "hero_image_alt",
+      "label": "Hero image alt text override"
     },
     {
       "type": "header",
