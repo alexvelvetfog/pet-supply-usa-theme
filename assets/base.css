@@ -60,6 +60,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   font-size: 100%;
   scroll-padding-top: var(--header-height, 96px);
@@ -715,6 +719,14 @@ p {
   gap: 1.25rem;
 }
 
+.pathway-grid--single {
+  grid-template-columns: 1fr;
+}
+
+.pathway-grid--single .pathway-links {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
 @media (max-width: 767px) {
   .pathway-grid {
     grid-template-columns: 1fr;
@@ -731,6 +743,10 @@ p {
   border-radius: var(--radius-lg);
   padding: clamp(1.125rem, 2.5vw, 1.75rem);
   box-shadow: var(--shadow-sm);
+}
+
+.pathway-card[hidden] {
+  display: none;
 }
 
 .pathway-card--highlighted {

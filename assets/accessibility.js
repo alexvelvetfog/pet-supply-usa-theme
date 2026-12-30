@@ -204,36 +204,53 @@
     });
   }
 
-  function initPetPathwayToggle() {
-    var container = document.querySelector('[data-pet-pathway]');
-    if (!container) return;
+  function initPetPathwayToggle(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var containers = [];
+    if (scope.matches && scope.matches('[data-pet-pathway]')) {
+      containers.push(scope);
+    }
+    Array.prototype.slice.call(scope.querySelectorAll('[data-pet-pathway]')).forEach(function (el) {
+      if (containers.indexOf(el) === -1) containers.push(el);
+    });
 
-    var buttons = container.querySelectorAll('[data-pet-toggle]');
-    var cards = container.querySelectorAll('[data-pet-card]');
+    containers.forEach(function (container) {
+      var buttons = container.querySelectorAll('[data-pet-toggle]');
+      var cards = container.querySelectorAll('[data-pet-card]');
+      var grid = container.querySelector('.pathway-grid');
 
-    buttons.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var selected = btn.getAttribute('data-pet-toggle');
-        buttons.forEach(function (b) {
-          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      buttons.forEach(function (btn) {
+        if (btn.dataset.psuBound === '1') return;
+        btn.dataset.psuBound = '1';
+        btn.addEventListener('click', function () {
+          var selected = btn.getAttribute('data-pet-toggle');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          if (grid) {
+            grid.classList.toggle('pathway-grid--single', selected !== 'all');
+          }
+          cards.forEach(function (card) {
+            var kind = card.getAttribute('data-pet-card');
+            var show = selected === 'all' || kind === selected;
+            card.hidden = !show;
+            card.classList.toggle('pathway-card--highlighted', selected !== 'all' && kind === selected);
+          });
+          announce('Showing ' + (selected === 'all' ? 'dog and cat' : selected) + ' shopping pathways.');
         });
-        cards.forEach(function (card) {
-          var kind = card.getAttribute('data-pet-card');
-          var show = selected === 'all' || kind === selected;
-          card.hidden = !show;
-          card.classList.toggle('pathway-card--highlighted', selected !== 'all' && kind === selected);
-        });
-        announce('Showing ' + (selected === 'all' ? 'dog and cat' : selected) + ' shopping pathways.');
       });
     });
   }
 
-  function initBrandMarquee() {
-    document.querySelectorAll('[data-brand-marquee-toggle]').forEach(function (btn) {
+  function initBrandMarquee(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll('[data-brand-marquee-toggle]').forEach(function (btn) {
+      if (btn.dataset.psuBound === '1') return;
       var targetId = btn.getAttribute('aria-controls');
       var marquee = targetId ? document.getElementById(targetId) : null;
       if (!marquee) return;
 
+      btn.dataset.psuBound = '1';
       btn.addEventListener('click', function () {
         var paused = marquee.classList.toggle('is-paused');
         btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
@@ -249,11 +266,23 @@
     syncHeaderHeight: syncHeaderHeight
   };
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function initAll() {
     syncHeaderHeight();
     initTrustBar();
     initMobileMenu();
-    initPetPathwayToggle();
-    initBrandMarquee();
+    initPetPathwayToggle(document);
+    initBrandMarquee(document);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAll);
+  } else {
+    initAll();
+  }
+
+  document.addEventListener('shopify:section:load', function (event) {
+    syncHeaderHeight();
+    initPetPathwayToggle(event.target);
+    initBrandMarquee(event.target);
   });
 })();
