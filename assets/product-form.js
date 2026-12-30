@@ -10,30 +10,48 @@
     return '$' + value.toFixed(2);
   }
 
+  function selectThumb(root, btn) {
+    var mainImg = root.querySelector('[data-pdp-main-image]');
+    var thumbs = root.querySelectorAll('[data-pdp-thumb]');
+    if (!mainImg || !btn) return;
+
+    var src = btn.getAttribute('data-image-src');
+    var srcset = btn.getAttribute('data-image-srcset');
+    var alt = btn.getAttribute('data-image-alt') || '';
+    if (src) mainImg.src = src;
+    if (srcset) {
+      mainImg.setAttribute('srcset', srcset);
+    } else {
+      mainImg.removeAttribute('srcset');
+    }
+    if (alt) mainImg.alt = alt;
+    thumbs.forEach(function (t) {
+      t.setAttribute('aria-current', t === btn ? 'true' : 'false');
+    });
+  }
+
   function initProductGallery(root) {
     var mainImg = root.querySelector('[data-pdp-main-image]');
     var thumbs = root.querySelectorAll('[data-pdp-thumb]');
     if (!mainImg || thumbs.length === 0) return;
 
     thumbs.forEach(function (btn) {
+      if (btn.dataset.psuBound === '1') return;
+      btn.dataset.psuBound = '1';
       btn.addEventListener('click', function () {
-        var src = btn.getAttribute('data-image-src');
-        var alt = btn.getAttribute('data-image-alt') || '';
-        if (src) mainImg.src = src;
-        if (alt) mainImg.alt = alt;
-        thumbs.forEach(function (t) {
-          t.setAttribute('aria-current', t === btn ? 'true' : 'false');
-        });
+        selectThumb(root, btn);
       });
     });
   }
 
   function initQuantitySteppers(root) {
     root.querySelectorAll('[data-qty-stepper]').forEach(function (stepper) {
+      if (stepper.dataset.psuBound === '1') return;
       var input = stepper.querySelector('input[type="number"]');
       var dec = stepper.querySelector('[data-qty-dec]');
       var inc = stepper.querySelector('[data-qty-inc]');
       if (!input) return;
+      stepper.dataset.psuBound = '1';
 
       function clamp(val) {
         var min = Number(input.getAttribute('min')) || 1;
@@ -59,7 +77,8 @@
   function initProductForm(root) {
     var jsonEl = root.querySelector('[data-product-variants-json]');
     var form = root.querySelector('[data-pdp-form]');
-    if (!jsonEl || !form) return;
+    if (!jsonEl || !form || form.dataset.psuBound === '1') return;
+    form.dataset.psuBound = '1';
 
     var variants = [];
     try {
@@ -100,6 +119,22 @@
       if (stickyPriceEl) stickyPriceEl.textContent = priceText;
       if (skuEl && match.sku) skuEl.textContent = match.sku;
 
+      var mainImg = root.querySelector('[data-pdp-main-image]');
+      if (match.featured_media && match.featured_media.id) {
+        var mediaBtn = root.querySelector('[data-pdp-thumb][data-media-id="' + match.featured_media.id + '"]');
+        if (mediaBtn) {
+          selectThumb(root, mediaBtn);
+        } else if (mainImg && match.featured_image && match.featured_image.src) {
+          mainImg.src = match.featured_image.src;
+          mainImg.removeAttribute('srcset');
+          mainImg.alt = match.featured_image.alt || match.title || mainImg.alt;
+        }
+      } else if (mainImg && match.featured_image && match.featured_image.src) {
+        mainImg.src = match.featured_image.src;
+        mainImg.removeAttribute('srcset');
+        mainImg.alt = match.featured_image.alt || match.title || mainImg.alt;
+      }
+
       var availableText = match.available ? 'In Stock' : 'Sold Out';
       if (addBtn) {
         addBtn.disabled = !match.available;
@@ -119,7 +154,8 @@
       group.addEventListener('change', updateVariant);
     });
 
-    if (stickyBtn) {
+    if (stickyBtn && stickyBtn.dataset.psuBound !== '1') {
+      stickyBtn.dataset.psuBound = '1';
       stickyBtn.addEventListener('click', function () {
         if (addBtn && !addBtn.disabled) {
           form.requestSubmit ? form.requestSubmit(addBtn) : form.submit();
@@ -128,11 +164,31 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('[data-pdp-section]').forEach(function (root) {
+  function initPdp(scope) {
+    var rootScope = scope && scope.querySelectorAll ? scope : document;
+    var sections = [];
+    if (rootScope.matches && rootScope.matches('[data-pdp-section]')) {
+      sections.push(rootScope);
+    }
+    Array.prototype.slice.call(rootScope.querySelectorAll('[data-pdp-section]')).forEach(function (el) {
+      if (sections.indexOf(el) === -1) sections.push(el);
+    });
+    sections.forEach(function (root) {
       initProductGallery(root);
       initQuantitySteppers(root);
       initProductForm(root);
     });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      initPdp(document);
+    });
+  } else {
+    initPdp(document);
+  }
+
+  document.addEventListener('shopify:section:load', function (event) {
+    initPdp(event.target);
   });
 })();

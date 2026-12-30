@@ -1,5 +1,6 @@
 {%- liquid
   assign current_variant = product.selected_or_first_available_variant
+  assign initial_media = current_variant.featured_media | default: product.featured_media
   assign best_for = product.metafields.pet_supply.best_for.value | default: 'See product details below for ideal pet size, breed, and chew strength.'
   assign materials = product.metafields.pet_supply.materials_ingredients.value | default: 'Quality pet-safe materials/ingredients sourced from trusted brands.'
   assign care = product.metafields.pet_supply.care_washability.value | default: 'Follow package care instructions; rinse or wipe clean as needed.'
@@ -20,13 +21,13 @@
     <div class="pdp-grid">
       <div aria-label="{{ 'products.product.media.gallery_viewer' | t }}">
         <div class="pdp-media__main">
-          {%- if product.featured_media -%}
+          {%- if initial_media -%}
             <img
               data-pdp-main-image
-              src="{{ product.featured_media | image_url: width: 900 }}"
-              srcset="{{ product.featured_media | image_url: width: 300 }} 300w, {{ product.featured_media | image_url: width: 600 }} 600w, {{ product.featured_media | image_url: width: 900 }} 900w"
+              src="{{ initial_media | image_url: width: 900 }}"
+              srcset="{{ initial_media | image_url: width: 300 }} 300w, {{ initial_media | image_url: width: 600 }} 600w, {{ initial_media | image_url: width: 900 }} 900w"
               sizes="(max-width: 860px) 100vw, 50vw"
-              alt="{{ product.featured_media.alt | default: product.title | escape }}"
+              alt="{{ initial_media.alt | default: product.title | escape }}"
               width="900"
               height="900"
               loading="eager"
@@ -43,14 +44,22 @@
         {%- if product.media.size > 1 -%}
           <div class="pdp-thumbs" role="group" aria-label="Product thumbnail selector">
             {%- for media in product.media -%}
+              {%- assign is_initial = false -%}
+              {%- if initial_media and media.id == initial_media.id -%}
+                {%- assign is_initial = true -%}
+              {%- elsif initial_media == blank and forloop.first -%}
+                {%- assign is_initial = true -%}
+              {%- endif -%}
               <button
                 type="button"
                 class="pdp-thumb"
                 data-pdp-thumb
+                data-media-id="{{ media.id }}"
                 data-image-src="{{ media | image_url: width: 900 }}"
+                data-image-srcset="{{ media | image_url: width: 300 }} 300w, {{ media | image_url: width: 600 }} 600w, {{ media | image_url: width: 900 }} 900w"
                 data-image-alt="{{ media.alt | default: product.title | escape }}"
                 aria-label="{{ 'products.product.media.load_image' | t: index: forloop.index, total: product.media.size, product: product.title }}"
-                aria-current="{% if forloop.first %}true{% else %}false{% endif %}"
+                aria-current="{% if is_initial %}true{% else %}false{% endif %}"
               >
                 <img
                   src="{{ media | image_url: width: 160 }}"
