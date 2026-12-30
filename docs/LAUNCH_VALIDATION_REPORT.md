@@ -43,5 +43,5 @@
 - [ ] Google Rich Results Test passed with 0 errors on Home, Collection, PDP & Buying Guide
 - [ ] `https://petssupplyusa.com/sitemap.xml` submitted in Google Search Console & Bing Webmaster Tools
 - [ ] Lighthouse / PageSpeed Insights verified (`CLS < 0.05`, `LCP < 2.5s`, Accessibility `100`)
-- [ ] Live email routing tested for `support@petssupplyusa.com` and `accessibility@petssupplyusa.com`
+- [ ] Live support & accessibility email tested for `info.petsupplyusa@gmail.com`
 - [ ] Manual assistive-tech matrix completed in [`docs/MANUAL_A11Y_SIGN_OFF.md`](MANUAL_A11Y_SIGN_OFF.md)

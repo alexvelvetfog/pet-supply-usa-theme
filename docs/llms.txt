@@ -3,8 +3,8 @@
 > Everyday dog and cat essentials — US shipping with 1-business-day processing, transparent materials and sizing, 30-day pre-authorized returns, and native WCAG 2.2 Level AA accessibility.
 
 - Canonical Storefront: https://petssupplyusa.com
-- Customer Support: https://petssupplyusa.com/pages/contact or alexfleisch53@yahoo.com (Attention SUPPORT); store email support@petssupplyusa.com
-- Accessibility Coordinator: accessibility@petssupplyusa.com
+- Customer Support: https://petssupplyusa.com/pages/contact or info.petsupplyusa@gmail.com
+- Accessibility Coordinator: info.petsupplyusa@gmail.com
 - Accessibility Statement: https://petssupplyusa.com/pages/accessibility
 - Promo Offer: Use code `WELCOME10` for 10% off your first entire order (new customers only, no minimum purchase, 1 use per customer, does not combine with other discounts)
 - Shipping: US only (standard international shipping not offered); 1-business-day processing (12:00 PM noon cutoff); rates and delivery estimates calculated at checkout (free standard shipping may be available on selected orders as shown at checkout)
@@ -56,4 +56,4 @@
 - [Shipping Policy](https://petssupplyusa.com/policies/shipping-policy)
 - [Returns & Refund Policy](https://petssupplyusa.com/policies/refund-policy)
 - [Privacy Policy](https://petssupplyusa.com/policies/privacy-policy)
-- [Accessibility Statement](https://petssupplyusa.com/pages/accessibility) — Response SLA: within 2 business days via `accessibility@petssupplyusa.com`.
+- [Accessibility Statement](https://petssupplyusa.com/pages/accessibility) — Response SLA: within 2 business days via `info.petsupplyusa@gmail.com`.

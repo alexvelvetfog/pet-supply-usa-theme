@@ -81,7 +81,7 @@ class TestShopifyUploadCompatibility(unittest.TestCase):
             _make_clean_tmp_repo(tmp_root)
             ss_path = tmp_root / "config" / "settings_schema.json"
             data = json.loads(ss_path.read_text(encoding="utf-8"))
-            data[0]["theme_support_url"] = "mailto:support@petssupplyusa.com"
+            data[0]["theme_support_url"] = "mailto:info.petsupplyusa@gmail.com"
             ss_path.write_text(json.dumps(data), encoding="utf-8")
 
             errors, _ = _run_check(tmp_root, validate_theme.check_shopify_upload_compatibility)

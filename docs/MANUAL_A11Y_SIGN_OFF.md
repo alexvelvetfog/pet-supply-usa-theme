@@ -2,7 +2,7 @@
 
 - **Storefront:** `https://petssupplyusa.com`
 - **Target Standard:** WCAG 2.2 Level AA (Native OS 2.0 HTML/CSS/JS — **zero third-party overlays**)
-- **ADA Coordinator:** `accessibility@petssupplyusa.com` (2-business-day SLA)
+- **ADA Coordinator:** `info.petsupplyusa@gmail.com` (2-business-day SLA)
 - **Automated Gate:** `npx playwright test tests/a11y.spec.ts` (`chromium-desktop` & `chromium-mobile-320`)
 
 > Complete this matrix on the live staging/production storefront before final sign-off.
@@ -83,4 +83,4 @@
 | Role | Name | Decision | Date | Notes |
 |---|---|---|---|---|
 | Engineering / QA | _TBD_ | ☐ Approved / ☐ Issues Open | _TBD_ | _Attach Playwright HTML report & NVDA/VO notes_ |
-| Store Owner / ADA Coordinator | _TBD_ | ☐ Approved / ☐ Issues Open | _TBD_ | `accessibility@petssupplyusa.com` tested & routing verified |
+| Store Owner / ADA Coordinator | _TBD_ | ☐ Approved / ☐ Issues Open | _TBD_ | `info.petsupplyusa@gmail.com` tested & routing verified |

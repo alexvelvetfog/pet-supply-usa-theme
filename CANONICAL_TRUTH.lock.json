@@ -6,8 +6,8 @@
     "brand_name": "Pet Supply USA",
     "shopify_origin": "petssupplyusa.myshopify.com",
     "canonical_domain": "https://petssupplyusa.com",
-    "support_email": "support@petssupplyusa.com",
-    "accessibility_email": "accessibility@petssupplyusa.com",
+    "support_email": "info.petsupplyusa@gmail.com",
+    "accessibility_email": "info.petsupplyusa@gmail.com",
     "accessibility_response_sla_business_days": 2,
     "accessibility_page_handle": "accessibility",
     "accessibility_page_template_suffix": "accessibility"
@@ -140,7 +140,7 @@
       "refund_policy": "/policies/refund-policy",
       "contact": "/pages/contact"
     },
-    "policy_support_email": "alexfleisch53@yahoo.com",
+    "policy_support_email": "info.petsupplyusa@gmail.com",
     "shipping": {
       "standard_destination_country": "US",
       "international_standard_offered": false,

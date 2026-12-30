@@ -107,13 +107,13 @@
         "type": "text",
         "id": "support_email",
         "label": "t:settings_schema.store_seo.settings.support_email.label",
-        "default": "support@petssupplyusa.com"
+        "default": "info.petsupplyusa@gmail.com"
       },
       {
         "type": "text",
         "id": "accessibility_email",
         "label": "t:settings_schema.store_seo.settings.accessibility_email.label",
-        "default": "accessibility@petssupplyusa.com"
+        "default": "info.petsupplyusa@gmail.com"
       },
       {
         "type": "text",

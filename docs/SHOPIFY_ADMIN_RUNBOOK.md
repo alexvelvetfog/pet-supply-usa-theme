@@ -113,7 +113,7 @@ Values emitted by `snippets/seo-json-ld.liquid` and `docs/llms.txt` must match l
 | First-order promo code | `WELCOME10` (10% off entire first order, no minimum, 1 use/new customer, non-combining, Active) | **Discounts** |
 | US shipping rates | Calculated dynamically at checkout by destination/weight/method (no flat `$49` threshold or flat `$5.95` rate); 1-business-day processing (12:00 PM noon cutoff) | **Settings → Shipping and delivery** |
 | Return policy window & fees | **30 days** after delivery, prior support approval required, return by mail (supplier label), **15% restocking fee** | **Settings → Policies → Return and refund policy** |
-| Policy support channel | `/pages/contact` or `alexfleisch53@yahoo.com` (`Attention SUPPORT`) | **Settings → General / Pages** |
-| Accessibility email | `accessibility@petssupplyusa.com` | **Theme Settings → Store SEO & Contact** |
+| Policy support channel | `/pages/contact` or `info.petsupplyusa@gmail.com` | **Settings → General / Pages** |
+| Accessibility email | `info.petsupplyusa@gmail.com` | **Theme Settings → Store SEO & Contact** |
 
 If you change the return window in Shopify Admin, update `return_window_days` in **Theme Settings** (`snippets/seo-json-ld.liquid`) and `CANONICAL_TRUTH.lock.json`.

@@ -2,8 +2,8 @@
 
 - **Canonical Production Domain:** `https://petssupplyusa.com`
 - **Shopify Origin Store:** `petssupplyusa.myshopify.com`
-- **Customer Support Email:** `support@petssupplyusa.com`
-- **ADA / Accessibility Coordinator Email:** `accessibility@petssupplyusa.com`
+- **Customer Support Email:** `info.petsupplyusa@gmail.com`
+- **ADA / Accessibility Coordinator Email:** `info.petsupplyusa@gmail.com`
 
 ---
 
@@ -44,18 +44,15 @@ Ensure Google Search, Google Shopping, and Generative AI answer engines can craw
 
 ---
 
-## 3. Cloudflare Email Routing (`support@` & `accessibility@`)
+## 3. Email & DMARC Configuration (`info.petsupplyusa@gmail.com`)
 
-Forward both customer-facing and ADA compliance email addresses straight to the owner's monitored inbox:
+Both customer-facing support and ADA compliance inquiries route directly to `info.petsupplyusa@gmail.com`:
 
-1. In **Cloudflare Dashboard → Email → Email Routing**, click **Get started** and add the destination inbox email address. Click the verification link sent by Cloudflare.
-2. Allow Cloudflare to automatically add its **MX** and **SPF (`TXT`)** records (do not proxy email records).
-3. Create **Custom Addresses**:
-   - `support@petssupplyusa.com` → Route to verified owner inbox.
-   - `accessibility@petssupplyusa.com` → Route to verified owner inbox (SLA: respond within **2 business days**).
-4. Add a **DMARC** TXT record on `_dmarc`:
-   - `v=DMARC1; p=none; rua=mailto:support@petssupplyusa.com`
-5. Send test emails to both addresses from an external account to confirm delivery and reply routing.
+1. Confirm `info.petsupplyusa@gmail.com` is actively monitored (ADA / accessibility SLA: respond within **2 business days**).
+2. *(Optional)* If you later add custom-domain aliases under **Cloudflare Dashboard → Email → Email Routing**, allow Cloudflare to add its **MX** and **SPF (`TXT`)** records (do not proxy email records) and forward them to `info.petsupplyusa@gmail.com`.
+3. Add a **DMARC** TXT record on `_dmarc`:
+   - `v=DMARC1; p=none; rua=mailto:info.petsupplyusa@gmail.com`
+4. Send a test email to `info.petsupplyusa@gmail.com` from an external account to confirm delivery and reply routing.
 
 ---
 

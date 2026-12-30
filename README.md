@@ -6,8 +6,8 @@ Native Shopify Online Store 2.0 Custom Liquid theme engineered for **Technical S
 - **Brand:** Pet Supply USA
 - **Shopify Origin:** `petssupplyusa.myshopify.com`
 - **Canonical Domain:** `https://petssupplyusa.com`
-- **Customer Support:** `support@petssupplyusa.com`
-- **ADA / Accessibility Coordinator:** `accessibility@petssupplyusa.com`
+- **Customer Support:** `info.petsupplyusa@gmail.com`
+- **ADA / Accessibility Coordinator:** `info.petsupplyusa@gmail.com`
 
 ## Architecture Highlights
 - **Design Tokens (`assets/base.css`, `config/settings_schema.json`):** High-contrast "Everyday Trust & Value" palette verified for WCAG 2.2 AA (`#0F2537` Deep Navy, `#334155` Slate, `#1D4ED8` Trust Royal Blue, `#C2410C` Burnt Orange CTA, `#15803D` Verified Green badges).

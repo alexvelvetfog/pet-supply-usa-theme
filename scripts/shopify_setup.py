@@ -248,7 +248,7 @@ def ensure_accessibility_page(client: ShopifyGraphQLClient, apply_changes: bool)
     body_html = (
         "<p>Pet Supply USA is committed to WCAG 2.2 Level AA conformance. "
         "This page renders with the native <code>page.accessibility</code> template. "
-        "For assistance, contact <a href='mailto:accessibility@petssupplyusa.com'>accessibility@petssupplyusa.com</a> "
+        "For assistance, contact <a href='mailto:info.petsupplyusa@gmail.com'>info.petsupplyusa@gmail.com</a> "
         "(response within 2 business days).</p>"
     )
     if matching:

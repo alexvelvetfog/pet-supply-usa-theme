@@ -670,7 +670,7 @@ def check_required_deliverables() -> None:
 
     cf_doc = (ROOT / "docs/CLOUDFLARE_SHOPIFY_SETUP.md").read_text(encoding="utf-8")
     cf_ok = True
-    for token in ("23.227.38.65", "shops.myshopify.com", "DNS Only", "support@petssupplyusa.com", "accessibility@petssupplyusa.com", "GPTBot", "PerplexityBot"):
+    for token in ("23.227.38.65", "shops.myshopify.com", "DNS Only", "info.petsupplyusa@gmail.com", "GPTBot", "PerplexityBot"):
         if token not in cf_doc:
             fail(f"Cloudflare doc missing required token: {token}")
             cf_ok = False

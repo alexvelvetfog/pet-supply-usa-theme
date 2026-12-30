@@ -79,13 +79,13 @@ function renderShell({ title, bodyClass, mainHtml, jsonLd, canonical }) {
       <div class="site-footer__grid">
         <div>
           <h2>Pet Supply USA</h2>
-          <p>Support: <a href="mailto:support@petssupplyusa.com">support@petssupplyusa.com</a></p>
+          <p>Support: <a href="mailto:info.petsupplyusa@gmail.com">info.petsupplyusa@gmail.com</a></p>
         </div>
         <nav aria-label="Accessibility and policies">
           <h3>Accessibility</h3>
           <ul class="site-footer__list">
             <li><a href="/pages/accessibility">Accessibility Statement (WCAG 2.2 AA)</a></li>
-            <li><a href="mailto:accessibility@petssupplyusa.com">accessibility@petssupplyusa.com</a></li>
+            <li><a href="mailto:info.petsupplyusa@gmail.com">info.petsupplyusa@gmail.com</a></li>
           </ul>
         </nav>
       </div>
@@ -242,7 +242,7 @@ const routes = {
         </div>
       </div>
       <section id="ProductReviewsRegion" class="accessible-app-wrapper" role="region" aria-label="Customer Reviews">
-        <h2>Customer Reviews</h2><p class="mb-0">Questions? Email <a href="mailto:support@petssupplyusa.com">support@petssupplyusa.com</a>.</p>
+        <h2>Customer Reviews</h2><p class="mb-0">Questions? Email <a href="mailto:info.petsupplyusa@gmail.com">info.petsupplyusa@gmail.com</a>.</p>
       </section>
     </div></section>
     <div class="sticky-atc" role="region" aria-label="Quick add to cart bar">
@@ -303,7 +303,7 @@ const routes = {
     jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Accessibility Statement' },
     mainHtml: `<section class="section-pad"><div class="container"><div class="card-surface prose">
       <h1>Accessibility Statement</h1>
-      <p>Pet Supply USA is committed to <strong>WCAG 2.2 Level AA</strong> conformance. Contact <a href="mailto:accessibility@petssupplyusa.com">accessibility@petssupplyusa.com</a> (response within 2 business days).</p>
+      <p>Pet Supply USA is committed to <strong>WCAG 2.2 Level AA</strong> conformance. Contact <a href="mailto:info.petsupplyusa@gmail.com">info.petsupplyusa@gmail.com</a> (response within 2 business days).</p>
     </div></div></section>`,
   }),
   '/account/login': () => renderShell({
