@@ -14,22 +14,25 @@
         "dog_grooming_collection": "shampoo-and-conditioner",
         "cat_treats_collection": "cat-treats",
         "cat_toys_collection": "cat-toys",
-        "cat_beds_collection": "cat-beds"
+        "cat_beds_collection": "cat-beds",
+        "cat_lick_mats_collection": "food-bowls-and-lick-mats",
+        "cat_supplements_collection": "vitamins-and-supplements",
+        "cat_health_collection": "health-and-first-aid"
       }
     },
     "shop_by_need": {
       "type": "shop-by-need",
       "blocks": {
-        "need_chewers": {
+        "need_toys": {
           "type": "need",
           "settings": {
-            "collection": "chews-and-antlers"
+            "collection": "toys"
           }
         },
-        "need_calming": {
+        "need_leashes": {
           "type": "need",
           "settings": {
-            "collection": "food-bowls-and-lick-mats"
+            "collection": "leashes"
           }
         },
         "need_beds": {
@@ -44,6 +47,36 @@
             "collection": "tasty-treats"
           }
         },
+        "need_chewers": {
+          "type": "need",
+          "settings": {
+            "collection": "chews-and-antlers"
+          }
+        },
+        "need_cat_treats": {
+          "type": "need",
+          "settings": {
+            "collection": "cat-treats"
+          }
+        },
+        "need_cat_toys": {
+          "type": "need",
+          "settings": {
+            "collection": "cat-toys"
+          }
+        },
+        "need_cat_beds": {
+          "type": "need",
+          "settings": {
+            "collection": "cat-beds"
+          }
+        },
+        "need_calming": {
+          "type": "need",
+          "settings": {
+            "collection": "food-bowls-and-lick-mats"
+          }
+        },
         "need_grooming": {
           "type": "need",
           "settings": {
@@ -52,10 +85,15 @@
         }
       },
       "block_order": [
-        "need_chewers",
-        "need_calming",
+        "need_toys",
+        "need_leashes",
         "need_beds",
         "need_treats",
+        "need_chewers",
+        "need_cat_treats",
+        "need_cat_toys",
+        "need_cat_beds",
+        "need_calming",
         "need_grooming"
       ],
       "settings": {
@@ -69,7 +107,7 @@
         "heading": "Bestsellers Pet Parents Love",
         "subheading": "In-stock dog and cat essentials from brands currently available in our catalog.",
         "collection": "frontpage",
-        "products_to_show": 4
+        "products_to_show": 5
       }
     },
     "trusted_brands": {

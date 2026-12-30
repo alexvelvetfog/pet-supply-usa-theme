@@ -30,7 +30,7 @@
     </div>
 
     {%- if has_live_products -%}
-      <ul class="product-grid">
+      <ul class="product-grid{% if section.settings.products_to_show == 5 %} product-grid--cols-5{% endif %}">
         {%- for product in target_collection.products limit: section.settings.products_to_show -%}
           <li>
             {% render 'card-product', card_product: product, show_quick_add: true %}
@@ -73,8 +73,8 @@
       "label": "Products to show",
       "min": 4,
       "max": 12,
-      "step": 2,
-      "default": 4
+      "step": 1,
+      "default": 5
     }
   ],
   "presets": [

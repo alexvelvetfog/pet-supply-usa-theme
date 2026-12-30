@@ -87,18 +87,68 @@
         {%- assign nav_menu = linklists[section.settings.menu] -%}
         {%- if nav_menu and nav_menu.links.size > 0 -%}
           {%- for link in nav_menu.links -%}
-            <li>
-              <a
-                href="{{ link.url }}"
-                class="site-header__nav-link"
-                {% if link.active %}aria-current="page"{% endif %}
-              >
-                {{ link.title | escape }}
-              </a>
-            </li>
+            {%- if link.links.size > 0 -%}
+              <li class="site-header__nav-item">
+                <details class="site-nav-dropdown" data-nav-dropdown>
+                  <summary class="site-header__nav-link site-nav-dropdown__trigger"{% if link.active or link.child_active %} aria-current="page"{% endif %}>
+                    <span>{{ link.title | escape }}</span>
+                    <svg class="site-nav-dropdown__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </summary>
+                  <ul class="site-nav-dropdown__menu">
+                    {%- assign parent_url_in_children = false -%}
+                    {%- for child_check in link.links -%}
+                      {%- if child_check.url == link.url -%}
+                        {%- assign parent_url_in_children = true -%}
+                        {%- break -%}
+                      {%- endif -%}
+                    {%- endfor -%}
+                    {%- if link.url != blank and link.url != '#' and link.url != '/collections/all' and parent_url_in_children == false -%}
+                      <li>
+                        <a href="{{ link.url }}" class="site-nav-dropdown__link site-nav-dropdown__link--parent"{% if link.active %} aria-current="page"{% endif %}>
+                          All {{ link.title | escape }}
+                        </a>
+                      </li>
+                    {%- endif -%}
+                    {%- for child_link in link.links -%}
+                      <li>
+                        <a href="{{ child_link.url }}" class="site-nav-dropdown__link"{% if child_link.active %} aria-current="page"{% endif %}>
+                          {{ child_link.title | escape }}
+                        </a>
+                        {%- if child_link.links.size > 0 -%}
+                          <ul class="site-nav-dropdown__sublist">
+                            {%- for grandchild_link in child_link.links -%}
+                              <li>
+                                <a href="{{ grandchild_link.url }}" class="site-nav-dropdown__link site-nav-dropdown__sublink"{% if grandchild_link.active %} aria-current="page"{% endif %}>
+                                  {{ grandchild_link.title | escape }}
+                                </a>
+                              </li>
+                            {%- endfor -%}
+                          </ul>
+                        {%- endif -%}
+                      </li>
+                    {%- endfor -%}
+                  </ul>
+                </details>
+              </li>
+            {%- else -%}
+              <li class="site-header__nav-item">
+                <a
+                  href="{{ link.url }}"
+                  class="site-header__nav-link"
+                  {% if link.active %}aria-current="page"{% endif %}
+                >
+                  {{ link.title | escape }}
+                </a>
+              </li>
+            {%- endif -%}
           {%- endfor -%}
         {%- else -%}
           <li><a href="/collections/all" class="site-header__nav-link">All Products</a></li>
+          <li><a href="/collections/cat-treats" class="site-header__nav-link">Cat Treats</a></li>
+          <li><a href="/collections/cat-toys" class="site-header__nav-link">Cat Toys</a></li>
+          <li><a href="/collections/cat-beds" class="site-header__nav-link">Cat Beds</a></li>
           <li><a href="/collections/chews-and-antlers" class="site-header__nav-link">Chews &amp; Antlers</a></li>
           <li><a href="/collections/food-bowls-and-lick-mats" class="site-header__nav-link">Lick Mats &amp; Bowls</a></li>
           <li><a href="/collections/dog-beds" class="site-header__nav-link">Dog Beds</a></li>
@@ -142,11 +192,32 @@
         {%- if nav_menu and nav_menu.links.size > 0 -%}
           {%- for link in nav_menu.links -%}
             <li>
-              <a href="{{ link.url }}" class="site-header__nav-link">{{ link.title | escape }}</a>
+              <a href="{{ link.url }}" class="site-header__nav-link"{% if link.active %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+              {%- if link.links.size > 0 -%}
+                <ul class="mobile-nav-sublist">
+                  {%- for child_link in link.links -%}
+                    <li>
+                      <a href="{{ child_link.url }}" class="site-header__nav-link"{% if child_link.active %} aria-current="page"{% endif %}>{{ child_link.title | escape }}</a>
+                      {%- if child_link.links.size > 0 -%}
+                        <ul class="mobile-nav-sublist">
+                          {%- for grandchild_link in child_link.links -%}
+                            <li>
+                              <a href="{{ grandchild_link.url }}" class="site-header__nav-link"{% if grandchild_link.active %} aria-current="page"{% endif %}>{{ grandchild_link.title | escape }}</a>
+                            </li>
+                          {%- endfor -%}
+                        </ul>
+                      {%- endif -%}
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              {%- endif -%}
             </li>
           {%- endfor -%}
         {%- else -%}
           <li><a href="/collections/all" class="site-header__nav-link">All Products</a></li>
+          <li><a href="/collections/cat-treats" class="site-header__nav-link">Cat Treats</a></li>
+          <li><a href="/collections/cat-toys" class="site-header__nav-link">Cat Toys</a></li>
+          <li><a href="/collections/cat-beds" class="site-header__nav-link">Cat Beds</a></li>
           <li><a href="/collections/chews-and-antlers" class="site-header__nav-link">Chews &amp; Antlers</a></li>
           <li><a href="/collections/food-bowls-and-lick-mats" class="site-header__nav-link">Lick Mats &amp; Bowls</a></li>
           <li><a href="/collections/dog-beds" class="site-header__nav-link">Dog Beds</a></li>

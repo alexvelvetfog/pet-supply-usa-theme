@@ -43,8 +43,8 @@
       source of truth for membership and URLs). A link is rendered only when its
       collection is set and contains products; the badge counts the rendered links.
     {%- endcomment -%}
-    {%- assign link_keys = 'treats,toys,beds,leashes,lick_mats,grooming' | split: ',' -%}
-    {%- assign link_labels = 'Treats,Toys,Beds,Leashes,Lick Mats,Grooming' | split: ',' -%}
+    {%- assign link_keys = 'treats,toys,beds,leashes,lick_mats,grooming,supplements,health' | split: ',' -%}
+    {%- assign link_labels = 'Treats,Toys,Beds,Leashes,Lick Mats,Grooming,Supplements,Health & Care' | split: ',' -%}
 
     <div class="pathway-grid">
       {%- for pet in (1..2) -%}
@@ -234,6 +234,10 @@
     { "type": "image_picker", "id": "dog_lick_mats_image", "label": "Lick Mats image override" },
     { "type": "collection", "id": "dog_grooming_collection", "label": "Grooming" },
     { "type": "image_picker", "id": "dog_grooming_image", "label": "Grooming image override" },
+    { "type": "collection", "id": "dog_supplements_collection", "label": "Supplements" },
+    { "type": "image_picker", "id": "dog_supplements_image", "label": "Supplements image override" },
+    { "type": "collection", "id": "dog_health_collection", "label": "Health & Care" },
+    { "type": "image_picker", "id": "dog_health_image", "label": "Health & Care image override" },
     {
       "type": "header",
       "content": "Cat pathway collections",
@@ -251,7 +255,11 @@
     { "type": "collection", "id": "cat_lick_mats_collection", "label": "Lick Mats" },
     { "type": "image_picker", "id": "cat_lick_mats_image", "label": "Lick Mats image override" },
     { "type": "collection", "id": "cat_grooming_collection", "label": "Grooming" },
-    { "type": "image_picker", "id": "cat_grooming_image", "label": "Grooming image override" }
+    { "type": "image_picker", "id": "cat_grooming_image", "label": "Grooming image override" },
+    { "type": "collection", "id": "cat_supplements_collection", "label": "Supplements" },
+    { "type": "image_picker", "id": "cat_supplements_image", "label": "Supplements image override" },
+    { "type": "collection", "id": "cat_health_collection", "label": "Health & Care" },
+    { "type": "image_picker", "id": "cat_health_image", "label": "Health & Care image override" }
   ],
   "presets": [
     {

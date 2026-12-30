@@ -260,6 +260,44 @@
     });
   }
 
+  function initNavDropdowns(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    scope.querySelectorAll('[data-nav-dropdown]').forEach(function (details) {
+      if (details.dataset.psuBound === '1') return;
+      details.dataset.psuBound = '1';
+      details.addEventListener('toggle', function () {
+        if (!details.open) return;
+        document.querySelectorAll('[data-nav-dropdown][open]').forEach(function (other) {
+          if (other !== details) other.open = false;
+        });
+      });
+    });
+
+    if (document.documentElement.dataset.psuNavDropdownGlobalBound === '1') return;
+    document.documentElement.dataset.psuNavDropdownGlobalBound = '1';
+
+    document.addEventListener('click', function (event) {
+      document.querySelectorAll('[data-nav-dropdown][open]').forEach(function (details) {
+        if (!details.contains(event.target)) {
+          details.open = false;
+        }
+      });
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      var openMenus = document.querySelectorAll('[data-nav-dropdown][open]');
+      openMenus.forEach(function (details) {
+        var summary = details.querySelector('summary');
+        var hadFocus = details.contains(document.activeElement);
+        details.open = false;
+        if (hadFocus && summary && typeof summary.focus === 'function') {
+          summary.focus();
+        }
+      });
+    });
+  }
+
   window.PetSupplyA11y = {
     announce: announce,
     createFocusTrap: createFocusTrap,
@@ -270,6 +308,7 @@
     syncHeaderHeight();
     initTrustBar();
     initMobileMenu();
+    initNavDropdowns(document);
     initPetPathwayToggle(document);
     initBrandMarquee(document);
   }
@@ -282,6 +321,7 @@
 
   document.addEventListener('shopify:section:load', function (event) {
     syncHeaderHeight();
+    initNavDropdowns(event.target);
     initPetPathwayToggle(event.target);
     initBrandMarquee(event.target);
   });
