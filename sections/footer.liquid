@@ -41,7 +41,7 @@
         <h3>Resources &amp; Policies</h3>
         <ul class="site-footer__list">
           {%- assign footer_guides_blog = blogs['pet-guides'] -%}
-          <li><a href="{{ footer_guides_blog.url | default: '/blogs/pet-guides' }}">{%- if footer_guides_blog != blank and footer_guides_blog.articles_count > 0 -%}{{ footer_guides_blog.articles_count }} {% endif %}Pet Buying Guides</a></li>
+          <li><a href="{{ footer_guides_blog.url | default: '/blogs/pet-guides' }}">Pet Buying Guides</a></li>
           <li><a href="/pages/accessibility">Accessibility Statement (WCAG 2.2 AA)</a></li>
           <li><a href="mailto:{{ settings.accessibility_email | default: 'info.petsupplyusa@gmail.com' }}">Accessibility Coordinator</a></li>
           <li><a href="/policies/shipping-policy">Shipping Policy</a></li>
