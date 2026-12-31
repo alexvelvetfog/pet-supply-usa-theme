@@ -872,14 +872,21 @@ def check_live_store_source_of_truth() -> None:
             ok("sections/featured-collection.liquid includes live collections['all'] fallback")
 
     hardcoded_count_re = re.compile(
-        r"\b(?:Explore\s+)?All\s+\d+\s+(?:Pet\s+)?(?:Buying\s+)?Guides\b|\b\d+\s+Pet\s+Buying\s+Guides\b",
+        r"\b(?:Explore\s+)?All\s+\d+\s+(?:Pet\s+)?(?:Buying\s+)?Guides\b"
+        r"|\b\d+\s+Pet\s+Buying\s+Guides\b"
+        r"|\(\d+\s+(?:Canonical\s+)?(?:Pet\s+)?(?:Buying\s+)?Guides\)",
         re.IGNORECASE,
     )
+    dynamic_count_re = re.compile(r"\barticles_count\b")
     scan_paths: list[Path] = []
     for folder in ("layout", "sections", "snippets", "templates", "config", "locales"):
         base = ROOT / folder
         if base.exists():
             scan_paths += [p for p in base.rglob("*") if p.is_file() and p.suffix in {".liquid", ".json"}]
+    for extra_rel in ("data/buying_guides_18.json", "docs/llms.txt"):
+        extra_path = ROOT / extra_rel
+        if extra_path.exists():
+            scan_paths.append(extra_path)
 
     hits: list[str] = []
     for p in sorted(set(scan_paths)):
@@ -887,10 +894,14 @@ def check_live_store_source_of_truth() -> None:
         m = hardcoded_count_re.search(txt)
         if m:
             hits.append(f"{p.relative_to(ROOT).as_posix()}: {m.group(0)!r}")
+        if p.suffix == ".liquid" and p.relative_to(ROOT).parts[0] in {"layout", "sections", "snippets", "templates"}:
+            dm = dynamic_count_re.search(txt)
+            if dm:
+                hits.append(f"{p.relative_to(ROOT).as_posix()}: dynamic {dm.group(0)!r}")
     if hits:
-        fail(f"Hardcoded buying guide count(s) found: {'; '.join(hits)}")
+        fail(f"Hardcoded buying guide count(s) or dynamic articles_count found: {'; '.join(hits)}")
     else:
-        ok(f"Zero hardcoded buying guide counts across {len(set(scan_paths))} theme/config/locale files")
+        ok(f"Zero hardcoded buying guide counts or Liquid articles_count prefixes across {len(set(scan_paths))} files")
 
 
 def _blank_lines_preserving_newlines(match: re.Match[str]) -> str:

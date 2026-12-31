@@ -91,9 +91,35 @@
     var priceEl = root.querySelector('[data-pdp-price]');
     var stickyPriceEl = document.querySelector('[data-sticky-price]');
     var skuEl = root.querySelector('[data-pdp-sku]');
+    var availBadge = root.querySelector('[data-pdp-availability]');
     var addBtn = form.querySelector('[data-pdp-submit]');
     var stickyBtn = document.querySelector('[data-sticky-atc-btn]');
     var optionGroups = form.querySelectorAll('[data-option-position]');
+
+    function updateAvailabilityUI(state) {
+      var isAvailable = state === 'in_stock';
+      var isUnavailable = state === 'unavailable';
+      var inStockLabel = (availBadge && availBadge.getAttribute('data-in-stock-label')) || 'In Stock';
+      var soldOutLabel = (availBadge && availBadge.getAttribute('data-sold-out-label')) || 'Sold Out';
+      var unavailableLabel = (availBadge && availBadge.getAttribute('data-unavailable-label')) || 'Unavailable';
+      var badgeLabel = isAvailable ? inStockLabel : (isUnavailable ? unavailableLabel : soldOutLabel);
+      var btnLabel = isAvailable ? 'Add to Cart' : (isUnavailable ? unavailableLabel : soldOutLabel);
+
+      if (availBadge) {
+        availBadge.textContent = badgeLabel;
+        availBadge.classList.toggle('badge--verified', isAvailable);
+        availBadge.classList.toggle('badge--soldout', !isAvailable);
+      }
+      if (addBtn) {
+        addBtn.disabled = !isAvailable;
+        addBtn.textContent = btnLabel;
+      }
+      if (stickyBtn) {
+        stickyBtn.disabled = !isAvailable;
+        stickyBtn.textContent = btnLabel;
+      }
+      return badgeLabel;
+    }
 
     function getSelectedOptions() {
       var selected = [];
@@ -112,7 +138,14 @@
         });
       });
 
-      if (!match) return;
+      if (!match) {
+        if (idInput) idInput.value = '';
+        updateAvailabilityUI('unavailable');
+        if (window.PetSupplyA11y && window.PetSupplyA11y.announce) {
+          window.PetSupplyA11y.announce('Selected combination is unavailable.');
+        }
+        return;
+      }
       if (idInput) idInput.value = match.id;
       var priceText = formatMoney(match.price);
       if (priceEl) priceEl.textContent = priceText;
@@ -135,15 +168,7 @@
         mainImg.alt = match.featured_image.alt || match.title || mainImg.alt;
       }
 
-      var availableText = match.available ? 'In Stock' : 'Sold Out';
-      if (addBtn) {
-        addBtn.disabled = !match.available;
-        addBtn.textContent = match.available ? 'Add to Cart' : 'Sold Out';
-      }
-      if (stickyBtn) {
-        stickyBtn.disabled = !match.available;
-        stickyBtn.textContent = match.available ? 'Add to Cart' : 'Sold Out';
-      }
+      var availableText = updateAvailabilityUI(match.available ? 'in_stock' : 'sold_out');
 
       if (window.PetSupplyA11y && window.PetSupplyA11y.announce) {
         window.PetSupplyA11y.announce('Selected ' + match.title + '. Price ' + priceText + '. ' + availableText + '.');

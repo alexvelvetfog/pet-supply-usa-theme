@@ -8,23 +8,55 @@
         <p class="mb-0">{{ section.settings.subheading | default: 'Direct canonical product links with in-stock availability and fast US shipping.' | escape }}</p>
       </div>
       {%- assign embed_guides_blog = blog | default: blogs['pet-guides'] -%}
-      <a href="{{ embed_guides_blog.url | default: '/blogs/pet-guides' }}" class="section-header__link">{%- if embed_guides_blog != blank and embed_guides_blog.articles_count > 0 -%}All {{ embed_guides_blog.articles_count }} Buying Guides{%- else -%}All Buying Guides{%- endif -%}</a>
+      <a href="{{ embed_guides_blog.url | default: '/blogs/pet-guides' }}" class="section-header__link">All Buying Guides</a>
     </div>
 
     {%- assign guide_products = article.metafields.guides.featured_products.value -%}
     <ul class="product-grid">
       {%- if guide_products != blank -%}
-        {%- for prod in guide_products limit: 4 -%}
+        {%- assign available_guide_count = 0 -%}
+        {%- for prod in guide_products -%}
+          {%- if prod.available -%}
+            {%- assign available_guide_count = available_guide_count | plus: 1 -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- assign shown_guide_count = 0 -%}
+        {%- for prod in guide_products -%}
+          {%- if available_guide_count > 0 -%}
+            {%- unless prod.available -%}
+              {%- continue -%}
+            {%- endunless -%}
+          {%- endif -%}
           <li>
             {% render 'card-product', card_product: prod, show_quick_add: true %}
           </li>
+          {%- assign shown_guide_count = shown_guide_count | plus: 1 -%}
+          {%- if shown_guide_count >= 4 -%}
+            {%- break -%}
+          {%- endif -%}
         {%- endfor -%}
       {%- elsif section.blocks.size > 0 -%}
+        {%- assign available_block_count = 0 -%}
+        {%- for block in section.blocks -%}
+          {%- if block.settings.product != blank and block.settings.product.available -%}
+            {%- assign available_block_count = available_block_count | plus: 1 -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- assign shown_block_count = 0 -%}
         {%- for block in section.blocks -%}
           {%- if block.settings.product != blank -%}
+            {%- if available_block_count > 0 -%}
+              {%- unless block.settings.product.available -%}
+                {%- continue -%}
+              {%- endunless -%}
+            {%- endif -%}
             <li {{ block.shopify_attributes }}>
               {% render 'card-product', card_product: block.settings.product, show_quick_add: true %}
             </li>
+            {%- assign shown_block_count = shown_block_count | plus: 1 -%}
+            {%- if shown_block_count >= 4 -%}
+              {%- break -%}
+            {%- endif -%}
           {%- endif -%}
         {%- endfor -%}
       {%- endif -%}

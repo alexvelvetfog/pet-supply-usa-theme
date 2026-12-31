@@ -32,7 +32,7 @@
 ## Brands We Carry
 - Live brand lineup rotates automatically with active store inventory (`shop.vendors`); browse every brand currently in stock on the [Storefront Homepage](https://petssupplyusa.com/) or filter by Brand on [All Products](https://petssupplyusa.com/collections/all).
 
-## Pet Buying Guides (18 Canonical Guides)
+## Pet Buying Guides
 1. [Compostable Dog Poop Bags Buying Guide](https://petssupplyusa.com/blogs/pet-guides/compostable-dog-poop-bags): Comparing certified compostable rolls, bio-based starter packs, single-pull stations, and clip-on dispensers for daily walks.
 2. [Elk Antler vs. Bully Stick: Natural Dog Chews Compared](https://petssupplyusa.com/blogs/pet-guides/elk-antler-vs-bully-stick): Comparing naturally shed elk and deer antlers with digestible bully sticks and air-dried beef sticks by chew strength and duration.
 3. [Hands-Free and Reflective Dog Leashes Buying Guide](https://petssupplyusa.com/blogs/pet-guides/hands-free-and-reflective-dog-leashes): Comparing crossbody braided leads, thick reflective ropes, quick-adjust leash bundles, and padded grips for safer day and night walks.

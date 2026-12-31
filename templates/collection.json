@@ -8,7 +8,8 @@
       "type": "main-collection-product-grid",
       "settings": {
         "products_per_page": 16,
-        "show_quick_add": true
+        "show_quick_add": true,
+        "hide_sold_out": true
       }
     },
     "collection_faq": {

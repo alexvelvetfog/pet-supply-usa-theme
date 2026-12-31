@@ -132,6 +132,53 @@ class TestLiveStoreSourceOfTruth(unittest.TestCase):
                 f"Expected hardcoded count failure, got: {errors}",
             )
 
+    def test_rejects_dynamic_articles_count_in_theme_liquid(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            _make_clean_tmp_repo(tmp_root)
+            (tmp_root / "sections" / "featured-guides.liquid").write_text(
+                "{% assign guides_blog = section.settings.blog %}\n"
+                "{% if guides_blog == blank %}{% assign guides_blog = blogs['pet-guides'] %}{% endif %}\n"
+                "{% for g in guides_blog.articles %}<a href='{{ g.url }}'>{{ g.title }}</a>{% endfor %}\n"
+                "Explore All {{ guides_blog.articles_count }} Guides\n",
+                encoding="utf-8",
+            )
+            errors, _ = _run_check(tmp_root, validate_theme.check_live_store_source_of_truth)
+            self.assertTrue(
+                any("sections/featured-guides.liquid" in e and "articles_count" in e for e in errors),
+                f"Expected dynamic articles_count failure, got: {errors}",
+            )
+
+    def test_rejects_hardcoded_guide_count_in_buying_guides_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            _make_clean_tmp_repo(tmp_root)
+            (tmp_root / "data").mkdir()
+            (tmp_root / "data" / "buying_guides_18.json").write_text(
+                json.dumps([{"handle": "guide-one", "body_html": "<p>complete library of 18 Pet Buying Guides</p>"}]),
+                encoding="utf-8",
+            )
+            errors, _ = _run_check(tmp_root, validate_theme.check_live_store_source_of_truth)
+            self.assertTrue(
+                any("data/buying_guides_18.json" in e and "18 Pet Buying Guides" in e for e in errors),
+                f"Expected buying_guides_18.json count failure, got: {errors}",
+            )
+
+    def test_rejects_hardcoded_guide_count_in_llms_txt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            _make_clean_tmp_repo(tmp_root)
+            (tmp_root / "docs").mkdir()
+            (tmp_root / "docs" / "llms.txt").write_text(
+                "## Pet Buying Guides (18 Canonical Guides)\n",
+                encoding="utf-8",
+            )
+            errors, _ = _run_check(tmp_root, validate_theme.check_live_store_source_of_truth)
+            self.assertTrue(
+                any("docs/llms.txt" in e and "(18 Canonical Guides)" in e for e in errors),
+                f"Expected llms.txt count failure, got: {errors}",
+            )
+
     def test_rejects_unset_featured_bestsellers_collection(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_root = Path(tmp)

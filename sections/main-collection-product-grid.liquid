@@ -2,8 +2,16 @@
   <div class="container">
     {%- paginate collection.products by section.settings.products_per_page -%}
       {%- assign active_filter_count = 0 -%}
+      {%- assign show_out_of_stock = false -%}
       {%- for filter in collection.filters -%}
         {%- assign active_filter_count = active_filter_count | plus: filter.active_values.size -%}
+        {%- if filter.param_name == 'filter.v.availability' -%}
+          {%- for value in filter.active_values -%}
+            {%- if value.value == '0' -%}
+              {%- assign show_out_of_stock = true -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
         {%- if filter.type == 'price_range' -%}
           {%- if filter.min_value.value != nil or filter.max_value.value != nil -%}
             {%- assign active_filter_count = active_filter_count | plus: 1 -%}
@@ -11,11 +19,28 @@
         {%- endif -%}
       {%- endfor -%}
 
+      {%- assign page_in_stock_count = 0 -%}
+      {%- for product in collection.products -%}
+        {%- if product.available -%}
+          {%- assign page_in_stock_count = page_in_stock_count | plus: 1 -%}
+        {%- endif -%}
+      {%- endfor -%}
+
+      {%- assign hide_sold_out = false -%}
+      {%- if section.settings.hide_sold_out != false and show_out_of_stock == false and page_in_stock_count > 0 -%}
+        {%- assign hide_sold_out = true -%}
+      {%- endif -%}
+
+      {%- assign displayed_count = collection.products_count -%}
+      {%- if hide_sold_out and paginate.pages <= 1 -%}
+        {%- assign displayed_count = page_in_stock_count -%}
+      {%- endif -%}
+
       {%- assign sort_by = collection.sort_by | default: collection.default_sort_by -%}
 
       <div class="collection-toolbar">
         <p class="mb-0" role="status">
-          <strong>{{ 'sections.collection_template.product_count' | t: count: collection.products_count }}</strong>
+          <strong>{{ 'sections.collection_template.product_count' | t: count: displayed_count }}</strong>
         </p>
 
         <form method="get" action="{{ collection.url }}" class="collection-sort">
@@ -166,10 +191,15 @@
 
       {%- if collection.products.size > 0 -%}
         <ul class="product-grid">
+          {%- assign first_rendered = true -%}
           {%- for product in collection.products -%}
+            {%- if hide_sold_out and product.available == false -%}
+              {%- continue -%}
+            {%- endif -%}
             <li>
-              {% render 'card-product', card_product: product, show_quick_add: section.settings.show_quick_add, priority: forloop.first %}
+              {% render 'card-product', card_product: product, show_quick_add: section.settings.show_quick_add, priority: first_rendered %}
             </li>
+            {%- assign first_rendered = false -%}
           {%- endfor -%}
         </ul>
       {%- else -%}
@@ -233,6 +263,12 @@
       "type": "checkbox",
       "id": "show_quick_add",
       "label": "Show Quick Add button",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_sold_out",
+      "label": "Hide sold-out products unless filtered",
       "default": true
     }
   ]

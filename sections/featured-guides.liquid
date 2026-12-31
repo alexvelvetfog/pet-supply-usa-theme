@@ -52,11 +52,7 @@
         </p>
       </div>
       <a href="{{ guides_blog.url | default: '/blogs/pet-guides' }}" class="section-header__link">
-        {%- if guides_blog != blank and guides_blog.articles_count > 0 -%}
-          Explore All {{ guides_blog.articles_count }} Guides
-        {%- else -%}
-          Explore All Guides
-        {%- endif -%}
+        Explore All Guides
       </a>
     </div>
 

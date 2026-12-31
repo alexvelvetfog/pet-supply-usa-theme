@@ -79,11 +79,19 @@
           {%- if product.vendor != blank -%}
             <span class="badge badge--outline">{{ product.vendor | escape }}</span>
           {%- endif -%}
-          {%- if current_variant.available -%}
-            <span class="badge badge--verified">{{ 'products.product.in_stock' | t }}</span>
-          {%- else -%}
-            <span class="badge badge--soldout">{{ 'products.product.sold_out' | t }}</span>
-          {%- endif -%}
+          <span
+            class="badge {% if current_variant.available %}badge--verified{% else %}badge--soldout{% endif %}"
+            data-pdp-availability
+            data-in-stock-label="{{ 'products.product.in_stock' | t | escape }}"
+            data-sold-out-label="{{ 'products.product.sold_out' | t | escape }}"
+            data-unavailable-label="{{ 'products.product.unavailable' | t | escape }}"
+          >
+            {%- if current_variant.available -%}
+              {{ 'products.product.in_stock' | t }}
+            {%- else -%}
+              {{ 'products.product.sold_out' | t }}
+            {%- endif -%}
+          </span>
           {%- if is_usa -%}
             <span class="badge badge--navy">{{ 'products.product.usa_sourced' | t }}</span>
           {%- endif -%}

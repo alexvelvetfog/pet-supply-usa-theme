@@ -4,8 +4,24 @@
     {%- assign target_collection = collections['all'] -%}
   {%- endif -%}
 {%- endif -%}
-{%- assign has_live_products = false -%}
+{%- assign in_stock_count = 0 -%}
 {%- if target_collection != blank and target_collection.products.size > 0 -%}
+  {%- for product in target_collection.products -%}
+    {%- if product.available -%}
+      {%- assign in_stock_count = in_stock_count | plus: 1 -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- if in_stock_count == 0 and target_collection != collections['all'] and collections['all'] != blank and collections['all'].products_count > 0 -%}
+  {%- assign target_collection = collections['all'] -%}
+  {%- for product in target_collection.products -%}
+    {%- if product.available -%}
+      {%- assign in_stock_count = in_stock_count | plus: 1 -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- assign has_live_products = false -%}
+{%- if in_stock_count > 0 -%}
   {%- assign has_live_products = true -%}
 {%- endif -%}
 {%- if has_live_products or request.design_mode -%}
@@ -31,10 +47,18 @@
 
     {%- if has_live_products -%}
       <ul class="product-grid{% if section.settings.products_to_show == 5 %} product-grid--cols-5{% endif %}">
-        {%- for product in target_collection.products limit: section.settings.products_to_show -%}
+        {%- assign shown_count = 0 -%}
+        {%- for product in target_collection.products -%}
+          {%- unless product.available -%}
+            {%- continue -%}
+          {%- endunless -%}
           <li>
             {% render 'card-product', card_product: product, show_quick_add: true %}
           </li>
+          {%- assign shown_count = shown_count | plus: 1 -%}
+          {%- if shown_count >= section.settings.products_to_show -%}
+            {%- break -%}
+          {%- endif -%}
         {%- endfor -%}
       </ul>
     {%- elsif request.design_mode -%}
