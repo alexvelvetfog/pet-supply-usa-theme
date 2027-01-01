@@ -349,6 +349,21 @@ const server = http.createServer((req, res) => {
   res.end('Not found');
 });
 
+server.keepAliveTimeout = 1000;
+
+function shutdown() {
+  const timer = setTimeout(() => process.exit(0), 1000);
+  timer.unref?.();
+  server.closeAllConnections?.();
+  server.close(() => {
+    clearTimeout(timer);
+    process.exit(0);
+  });
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+
 server.listen(port, '127.0.0.1', () => {
   console.log(`Mock preview server listening at http://127.0.0.1:${port}`);
 });

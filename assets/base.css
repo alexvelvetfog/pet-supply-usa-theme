@@ -704,7 +704,7 @@ p {
    Hero & Shop-by-Pet Split Pathway
    -------------------------------------------------------------------------- */
 .hero-pathway {
-  background: linear-gradient(180deg, var(--color-surface-tint) 0%, var(--color-bg-page) 100%);
+  background-color: var(--color-surface-tint);
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
