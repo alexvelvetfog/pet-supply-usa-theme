@@ -2,35 +2,33 @@
 
 ## 1. Current Git Commit
 - Workspace: `c:\petstoreusaweb`
-- Branch: `main` (`HEAD` and `origin/main` synced at `edab7eb`).
-- Uncommitted (Slice 29 — third-party validator cleanup):
-  `assets/accessibility.js`, `assets/base.css`, `tests/mock-server.mjs`, `BATON_PASS.md`.
+- Branch: `main` (`HEAD` and `origin/main` synced at `0eff205`).
+- Uncommitted (Slice 30 — live `/pages/about` count removal & guide handle replacement):
+  `data/buying_guides_18.json`, `BATON_PASS.md`.
 - Local/gitignored: `.env` (never read, printed, or logged) and `data/snapshots/`.
 - `CANONICAL_TRUTH.lock.json` and `DETERMINISTIC_ENGINEERING_STANDARD.md`: untouched.
 
 ## 2. Last Verified Passing Gates
-- `assets/accessibility.js` size: `9329` bytes (< `10000` byte `AssetSizeJavaScript` threshold; down from `10900` bytes).
-- `node --check assets/accessibility.js` & `node --check tests/mock-server.mjs`: exit `0`.
-- `npx esbuild assets/base.css assets/accessibility.js assets/cart-drawer.js assets/product-form.js --outdir=<scratch>/esbuild_verify --log-level=info`: exit `0` (`base.css` `41.0kb`, `accessibility.js` `8.6kb`, `product-form.js` `7.5kb`, `cart-drawer.js` `7.4kb`, 0 warnings).
-- `npm run lint:theme`: exit `0` (`76 files inspected with no offenses found.`).
-- `npx shopify theme check --config theme-check:recommended`: exit `0` (`76 files inspected with no offenses found.`).
-- `npx shopify theme check --config theme-check:all`: exit `0` (`76 files inspected with no offenses found.`).
-- `STORE_PREVIEW_URL=http://127.0.0.1:4173 npx playwright test tests/a11y.spec.ts --reporter=list`: exit `0` (`18 passed (8.2s)`).
-- Full-severity `@axe-core/playwright` (`wcag2a/aa`, `wcag21a/aa`, `wcag22aa`, `best-practice`, 6 routes x 2 viewports `1280x720`/`320x720`): exit `0` (`0` WCAG violations, `0` best-practice violations, `0` incomplete).
 - `python scripts/validate_theme.py`: exit `0` (`Summary: 56 passed, 0 failed`).
 - `python scripts/migrate_buying_guides.py --dry-run`: exit `0` (`Validation summary: 18 guides, 0 errors, 0 warnings`).
-- `python -m unittest discover -s tests -p "test_*.py"`: exit `0` (`Ran 78 tests in 0.958s`, `OK`).
+- `python -m unittest discover -s tests -p "test_*.py"`: exit `0` (`Ran 78 tests`, `OK`).
+- Live Shopify Admin readback: exit `0` (`ALL LIVE READBACK CHECKS PASSED.`):
+  - `58/58` distinct product handles in `data/buying_guides_18.json` are `ACTIVE`, published, and `totalInventory > 0`.
+  - All 5 synced live guides (`how-to-choose-fetch-toys-for-active-dogs`, `how-to-pick-a-puzzle-toy-for-your-dog`, `lick-mat-vs-slow-feeder-bowl`, `new-dog-essentials-checklist`, `new-puppy-checklist-essential-supplies`): `published=True`, `featured_products=4`, `quick_verdict_match=True`.
+  - All 18 live `pet-guides` articles: `count_hits=0`, `old_drafted_handle_hits=0`, `updated_errors=0`.
+  - Live `/pages/about`: `isPublished=True`, `count_hits=0`, `has_18_published=False`.
 
 ## 3. Changes & Quarantined Items
-- Slice 29 cleanup changes (zero product/inventory/draft/collection/menu/page mutations, zero `:root` token changes):
-  - `assets/accessibility.js`: modernized ES5 boilerplate to readable ES6+ (`9329` bytes) while preserving all behavior, `window.PetSupplyA11y` APIs, and `tests/test_pet_pathway_toggle.py` required tokens.
-  - `assets/base.css`: replaced `.hero-pathway` `linear-gradient(...)` with solid `background-color: var(--color-surface-tint);` to eliminate axe-core's `incomplete` `color-contrast` check on `#HeroHeading` and `.hero-pathway__lead` (`14.40:1` primary, `9.51:1` secondary, `4.61:1` accent badge on `#EFF6FF`).
-  - `tests/mock-server.mjs`: added `keepAliveTimeout = 1000` and graceful `SIGINT`/`SIGTERM` shutdown (`closeAllConnections?.()`, `close()`, `unref()` fallback timer).
-- Rollback snapshots (gitignored): `data/snapshots/shopify_setup_20261231T000229Z.json`, `data/snapshots/migrate_buying_guides_20261231T000419Z.json`, `data/snapshots/migrate_buying_guides_20261231T002717Z.json`.
+- Slice 30 changes:
+  - Live `/pages/about` (`gid://shopify/Page/117656846395`): replaced `blog has 18 published articles on choosing products` with `blog has practical articles on choosing products`.
+  - `data/buying_guides_18.json` (4 guides): replaced drafted handles using verified live Admin specs — `dog-fetch-balls` -> `hurley`; `dog-lick-mats` -> `lotus-design-emat-enrichment-lick-mat-for-dogs-and-cats-with-suction-cups-usa-made` (TPE); `lick-mats-for-cats-and-small-dogs` -> `mandala-etray-shallow-slow-feeder-dog-bowl-for-enrichment-usa-made` (polypropylene); `slow-feeder-dog-bowls` -> `honeycomb-ebowl-deep-slow-feeder-dog-bowl-for-enrichment-usa-made` (polypropylene).
+  - Synced all 4 updated guides + stale live `new-puppy-checklist-essential-supplies` (which still linked to `dog-fetch-balls` and `slow-feeder-dog-bowls`) via `migrate_buying_guides.py --apply --handles ...`.
+- Rollback snapshots (gitignored):
+  `data/snapshots/shopify_setup_20261231T000229Z.json`, `data/snapshots/migrate_buying_guides_20261231T000419Z.json`, `data/snapshots/migrate_buying_guides_20261231T002717Z.json`, `data/snapshots/about_page_20270101T090236Z.json`, `data/snapshots/migrate_buying_guides_20270101T091017Z.json`, `data/snapshots/migrate_buying_guides_20270101T091249Z.json`.
 - Open Admin/live notes (unmutated):
-  - Live Shopify page `/pages/about` (*About Pet Supply USA*) still mentions `18 published` guides.
-  - All 6 previously qty-0 products are now `DRAFT` (`publishedAt=None`) in Shopify Admin: `dog-fetch-balls`, `dog-lick-mats`, `lick-mats-for-cats-and-small-dogs`, `slow-feeder-dog-bowls`, `pet-treat-molds`, `45-rolls-675-count-dog-waste-bags-disposable-dog-poop-bags-with-dispenser-leakproof-unscented`. The first 4 are referenced by 4 guides in `data/buying_guides_18.json`.
+  - 11 older live articles in `pet-guides` (last updated `2026-12-01` to `2026-12-06`) have not yet been synced from `data/buying_guides_18.json` (`0` drafted-handle hits, `0` count-phrase hits).
+  - 2 non-guide drafted products remain untouched in Admin: `pet-treat-molds`, `45-rolls-675-count-dog-waste-bags-disposable-dog-poop-bags-with-dispenser-leakproof-unscented`.
 - Quarantined: `128` rows in `drafts/quarantine_catalog_review.csv` (`review_status=quarantine_review`).
 
 ## 4. Single Next Scoped Task
-- **Human Operator:** run `git status` / `git diff`, commit & push Slice 29; optionally run `tests/a11y.spec.ts` against a live Shopify preview URL (`STORE_PREVIEW_URL`).
+- **Human Operator:** run `git status` / `git diff`, commit & push Slice 30; optionally run a full 18-guide sync if desired; preview & publish staging theme, then run `python scripts/verify_live_cutover.py --strict`.
