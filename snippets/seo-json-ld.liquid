@@ -4,7 +4,12 @@
   BreadcrumbList (inner templates), and Article + metafield FAQPage (buying guides).
 {%- endcomment -%}
 {%- liquid
-  assign canonical_base = settings.canonical_domain | default: 'https://petssupplyusa.com' | remove_last: '/'
+  assign canonical_base = settings.canonical_domain | default: 'https://petssupplyusa.com' | strip
+  assign canonical_last_char = canonical_base | slice: -1, 1
+  if canonical_last_char == '/'
+    assign canonical_len = canonical_base.size | minus: 1
+    assign canonical_base = canonical_base | slice: 0, canonical_len
+  endif
   assign brand_name = settings.brand_name | default: 'Pet Supply USA'
   assign support_email = settings.support_email | default: 'info.petsupplyusa@gmail.com'
   assign accessibility_email = settings.accessibility_email | default: 'info.petsupplyusa@gmail.com'

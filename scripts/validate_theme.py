@@ -1007,6 +1007,30 @@ def check_shopify_upload_compatibility() -> None:
         ok("Zero nested curly braces inside Liquid {{ ... }} output tags")
 
 
+def check_canonical_base_hygiene() -> None:
+    """Prevent `remove_last: '/'` from corrupting `https://` into `https:/` when no trailing slash exists."""
+    targets = ("snippets/seo-meta.liquid", "snippets/seo-json-ld.liquid")
+    had_error = False
+    for rel in targets:
+        path = ROOT / rel
+        if not path.exists():
+            fail(f"Canonical URL hygiene: missing {rel}")
+            had_error = True
+            continue
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"remove_last\s*:\s*['\"]\/['\"]", text):
+            fail(
+                f"{rel}: uses `remove_last: '/'` which corrupts `https://` into `https:/` "
+                "when settings.canonical_domain has no trailing slash"
+            )
+            had_error = True
+        if "canonical_base" not in text or "slice: -1, 1" not in text:
+            fail(f"{rel}: missing `slice: -1, 1` trailing-slash guard when defining canonical_base")
+            had_error = True
+    if not had_error:
+        ok("seo-meta.liquid and seo-json-ld.liquid strip optional trailing '/' safely without remove_last: '/'")
+
+
 def main() -> int:
     check_json_files()
     check_liquid_schemas_and_refs()
@@ -1017,6 +1041,7 @@ def main() -> int:
     check_no_overlays()
     check_wcag_guards()
     check_seo_and_geo()
+    check_canonical_base_hygiene()
     check_collection_grounding()
     check_blog_grounding()
     check_article_grounding()
